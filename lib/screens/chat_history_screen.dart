@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../theme.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:get/get.dart';
 import 'package:intl/intl.dart';
@@ -38,7 +39,7 @@ class _ChatHistoryScreenState extends State<ChatHistoryScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final colorScheme = Theme.of(context).colorScheme;
+    final colorScheme = AppTheme.colors;
     final user = FirebaseAuth.instance.currentUser;
     final userId = user?.uid;
     return Column(
@@ -65,14 +66,13 @@ class _ChatHistoryScreenState extends State<ChatHistoryScreen> {
         ),
         Expanded(
           child: StreamBuilder<QuerySnapshot>(
-            stream:
-                userId == null
-                    ? const Stream.empty()
-                    : FirebaseFirestore.instance
-                        .collection('chat_sessions')
-                        .where('userId', isEqualTo: userId)
-                        .orderBy('timestamp', descending: true)
-                        .snapshots(),
+            stream: userId == null
+                ? const Stream.empty()
+                : FirebaseFirestore.instance
+                      .collection('chat_sessions')
+                      .where('userId', isEqualTo: userId)
+                      .orderBy('timestamp', descending: true)
+                      .snapshots(),
             builder: (context, snapshot) {
               if (snapshot.connectionState == ConnectionState.waiting) {
                 return const Center(child: CircularProgressIndicator());
@@ -101,24 +101,22 @@ class _ChatHistoryScreenState extends State<ChatHistoryScreen> {
                   ),
                 );
               }
-              final sessions =
-                  snapshot.data!.docs
-                      .map((doc) => ChatSessionModel.fromFirestore(doc))
-                      .where((session) {
-                        final title = session.title.toLowerCase();
-                        final messages = session.messages;
-                        final snippet =
-                            messages.isNotEmpty
-                                ? (messages.first.message as dynamic).text
-                                        ?.toString()
-                                        .toLowerCase() ??
-                                    ''
-                                : '';
-                        return _search.isEmpty ||
-                            title.contains(_search) ||
-                            snippet.contains(_search);
-                      })
-                      .toList();
+              final sessions = snapshot.data!.docs
+                  .map((doc) => ChatSessionModel.fromFirestore(doc))
+                  .where((session) {
+                    final title = session.title.toLowerCase();
+                    final messages = session.messages;
+                    final snippet = messages.isNotEmpty
+                        ? (messages.first.message as dynamic).text
+                                  ?.toString()
+                                  .toLowerCase() ??
+                              ''
+                        : '';
+                    return _search.isEmpty ||
+                        title.contains(_search) ||
+                        snippet.contains(_search);
+                  })
+                  .toList();
               if (sessions.isEmpty) {
                 return Center(child: Text('No sessions match your search.'));
               }
@@ -203,8 +201,8 @@ class _ChatHistoryScreenState extends State<ChatHistoryScreen> {
                                     hintText: 'Enter new title',
                                   ),
                                   controller: controller,
-                                  onSubmitted:
-                                      (v) => Get.back(result: v.trim()),
+                                  onSubmitted: (v) =>
+                                      Get.back(result: v.trim()),
                                 ),
                                 actions: [
                                   TextButton(
@@ -212,10 +210,9 @@ class _ChatHistoryScreenState extends State<ChatHistoryScreen> {
                                     child: const Text('Cancel'),
                                   ),
                                   TextButton(
-                                    onPressed:
-                                        () => Get.back(
-                                          result: controller.text.trim(),
-                                        ),
+                                    onPressed: () => Get.back(
+                                      result: controller.text.trim(),
+                                    ),
                                     child: const Text('Save'),
                                   ),
                                 ],
@@ -239,11 +236,12 @@ class _ChatHistoryScreenState extends State<ChatHistoryScreen> {
                         ),
                         subtitle: Text(
                           formatChatSessionTime(timestamp),
-                          style: Theme.of(
-                            context,
-                          ).textTheme.bodySmall?.copyWith(
-                            color: colorScheme.primary.withValues(alpha: 0.7),
-                          ),
+                          style: Theme.of(context).textTheme.bodySmall
+                              ?.copyWith(
+                                color: colorScheme.primary.withValues(
+                                  alpha: 0.7,
+                                ),
+                              ),
                         ),
                         onTap: () async {
                           final chatController = Get.find<ChatController>();
@@ -255,7 +253,7 @@ class _ChatHistoryScreenState extends State<ChatHistoryScreen> {
                             context,
                           );
                           tabController.animateTo(0);
-                                                },
+                        },
                       ),
                     ),
                   );

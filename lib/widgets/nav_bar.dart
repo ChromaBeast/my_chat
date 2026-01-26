@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../theme.dart';
 
 class NavBar extends StatelessWidget {
   final int selectedIndex;
@@ -12,12 +13,14 @@ class NavBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = AppTheme.colors;
+
     return BottomNavigationBar(
       currentIndex: selectedIndex,
       onTap: onItemSelected,
-      selectedItemColor: Theme.of(context).colorScheme.primary,
-      unselectedItemColor: Colors.grey,
-      backgroundColor: Theme.of(context).colorScheme.surface,
+      selectedItemColor: colors.primary,
+      unselectedItemColor: colors.onSurfaceVariant,
+      backgroundColor: colors.surface,
       elevation: 8,
       type: BottomNavigationBarType.fixed,
       items: const [

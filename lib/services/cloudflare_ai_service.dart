@@ -1,5 +1,5 @@
 import 'dart:convert';
-import 'package:flutter_dotenv/flutter_dotenv.dart';
+import '../config.dart';
 import 'package:http/http.dart' as http;
 import 'package:get/get.dart';
 import 'dart:developer' as developer;
@@ -7,8 +7,8 @@ import 'dart:developer' as developer;
 /// Cloudflare Workers AI Service for chat completions
 /// Uses @cf/meta/llama-3.2-1b-instruct - smallest/fastest model for cost efficiency
 class CloudflareAIService extends GetxService {
-  final String accountId = dotenv.env['CLOUDFLARE_ACCOUNT_ID'] ?? '';
-  final String apiToken = dotenv.env['CLOUDFLARE_API_TOKEN'] ?? '';
+  final String accountId = Config.cloudflareAccountId;
+  final String apiToken = Config.cloudflareApiToken;
 
   // Cost-effective model: smallest Llama model
   static const String _model = '@cf/meta/llama-3.2-1b-instruct';

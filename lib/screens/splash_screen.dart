@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import '../controllers/splash_controller.dart';
+import '../theme.dart';
 
 class SplashScreen extends StatelessWidget {
   const SplashScreen({super.key});
@@ -8,18 +9,18 @@ class SplashScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     Get.put(SplashController());
+    final colors = AppTheme.colors;
+    final textStyles = AppTheme.textStyles;
+
     return Scaffold(
-      backgroundColor: Theme.of(context).colorScheme.surface,
+      backgroundColor: colors.surface,
       body: Center(
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
             Image.asset('assets/logo.png', width: 96, height: 96),
             const SizedBox(height: 24),
-            Text(
-              "Made by Sheersh Jaiswal",
-              style: Theme.of(context).textTheme.bodyMedium,
-            ),
+            Text("Made by Sheersh Jaiswal", style: textStyles.bodyMedium),
           ],
         ),
       ),

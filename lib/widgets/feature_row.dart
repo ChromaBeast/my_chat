@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../theme.dart';
 
 class FeatureRow extends StatelessWidget {
   final IconData icon;
@@ -14,12 +15,13 @@ class FeatureRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
+    final colors = AppTheme.colors;
+    final textStyles = AppTheme.textStyles;
 
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Icon(icon, color: theme.colorScheme.primary, size: 28),
+        Icon(icon, color: colors.primary, size: 28),
         const SizedBox(width: 16),
         Expanded(
           child: Column(
@@ -27,16 +29,14 @@ class FeatureRow extends StatelessWidget {
             children: [
               Text(
                 title,
-                style: theme.textTheme.bodyLarge?.copyWith(
+                style: textStyles.bodyLarge?.copyWith(
                   fontWeight: FontWeight.bold,
                 ),
               ),
               Text(
                 desc,
-                style: theme.textTheme.bodyMedium?.copyWith(
-                  color: theme.textTheme.bodyMedium?.color?.withValues(
-                    alpha: 0.8,
-                  ),
+                style: textStyles.bodyMedium?.copyWith(
+                  color: textStyles.bodyMedium?.color?.withValues(alpha: 0.8),
                 ),
               ),
             ],

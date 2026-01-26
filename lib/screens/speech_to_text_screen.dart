@@ -2,16 +2,17 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import '../controllers/speech_to_text_controller.dart';
 import '../widgets/animated_dots.dart';
+import '../theme.dart';
 
 class SpeechToTextScreen extends GetView<SpeechToTextController> {
   const SpeechToTextScreen({super.key});
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final isLight = theme.brightness == Brightness.light;
+    final theme = AppTheme.darkTheme;
+    final colors = AppTheme.colors;
     return Scaffold(
-      backgroundColor: isLight ? Colors.grey.shade50 : Colors.black,
+      backgroundColor: colors.surface,
       appBar: AppBar(
         title: Row(
           children: [
@@ -52,7 +53,7 @@ class SpeechToTextScreen extends GetView<SpeechToTextController> {
                   const SizedBox(height: 8),
                   Card(
                     color: theme.colorScheme.surface,
-                    elevation: isLight ? 1 : 0,
+                    elevation: 0,
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(16),
                     ),
@@ -62,37 +63,34 @@ class SpeechToTextScreen extends GetView<SpeechToTextController> {
                         vertical: 2,
                       ),
                       child: DropdownButton<String>(
-                        value:
-                            controller.selectedLocaleId.value.isNotEmpty
-                                ? controller.selectedLocaleId.value
-                                : null,
-                        items:
-                            controller.locales.map<DropdownMenuItem<String>>((
-                              locale,
-                            ) {
-                              final label =
-                                  locale.name.isNotEmpty
-                                      ? '${locale.name} (${locale.localeId})'
-                                      : locale.localeId;
-                              return DropdownMenuItem(
-                                value: locale.localeId,
-                                child: Row(
-                                  children: [
-                                    const Icon(Icons.language, size: 20),
-                                    const SizedBox(width: 10),
-                                    Expanded(
-                                      child: Text(
-                                        label,
-                                        style: theme.textTheme.bodyLarge
-                                            ?.copyWith(
-                                              fontWeight: FontWeight.w500,
-                                            ),
-                                      ),
+                        value: controller.selectedLocaleId.value.isNotEmpty
+                            ? controller.selectedLocaleId.value
+                            : null,
+                        items: controller.locales.map<DropdownMenuItem<String>>(
+                          (locale) {
+                            final label = locale.name.isNotEmpty
+                                ? '${locale.name} (${locale.localeId})'
+                                : locale.localeId;
+                            return DropdownMenuItem(
+                              value: locale.localeId,
+                              child: Row(
+                                children: [
+                                  const Icon(Icons.language, size: 20),
+                                  const SizedBox(width: 10),
+                                  Expanded(
+                                    child: Text(
+                                      label,
+                                      style: theme.textTheme.bodyLarge
+                                          ?.copyWith(
+                                            fontWeight: FontWeight.w500,
+                                          ),
                                     ),
-                                  ],
-                                ),
-                              );
-                            }).toList(),
+                                  ),
+                                ],
+                              ),
+                            );
+                          },
+                        ).toList(),
                         onChanged: (value) {
                           if (value != null) {
                             controller.selectedLocaleId.value = value;
@@ -140,49 +138,45 @@ class SpeechToTextScreen extends GetView<SpeechToTextController> {
             ),
             const SizedBox(height: 32),
             Obx(
-              () =>
-                  controller.isListening.value
-                      ? Column(
-                        children: [
-                          const SizedBox(height: 16),
-                          Center(
-                            child: AnimatedDots(
-                              color: theme.colorScheme.primary,
-                              size: 10,
-                            ),
+              () => controller.isListening.value
+                  ? Column(
+                      children: [
+                        const SizedBox(height: 16),
+                        Center(
+                          child: AnimatedDots(
+                            color: theme.colorScheme.primary,
+                            size: 10,
                           ),
-                        ],
-                      )
-                      : ElevatedButton.icon(
-                        icon: Icon(
-                          Icons.mic,
+                        ),
+                      ],
+                    )
+                  : ElevatedButton.icon(
+                      icon: Icon(Icons.mic, color: theme.colorScheme.onPrimary),
+                      label: Text(
+                        'Start Listening',
+                        style: TextStyle(
                           color: theme.colorScheme.onPrimary,
+                          fontWeight: FontWeight.bold,
                         ),
-                        label: Text(
-                          'Start Listening',
-                          style: TextStyle(
-                            color: theme.colorScheme.onPrimary,
-                            fontWeight: FontWeight.bold,
-                          ),
-                        ),
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: theme.colorScheme.primary,
-                          foregroundColor: theme.colorScheme.onPrimary,
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 32,
-                            vertical: 18,
-                          ),
-                          textStyle: const TextStyle(
-                            fontSize: 18,
-                            fontWeight: FontWeight.bold,
-                          ),
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(16),
-                          ),
-                          elevation: 2,
-                        ),
-                        onPressed: () => controller.listen(),
                       ),
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: theme.colorScheme.primary,
+                        foregroundColor: theme.colorScheme.onPrimary,
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 32,
+                          vertical: 18,
+                        ),
+                        textStyle: const TextStyle(
+                          fontSize: 18,
+                          fontWeight: FontWeight.bold,
+                        ),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(16),
+                        ),
+                        elevation: 2,
+                      ),
+                      onPressed: () => controller.listen(),
+                    ),
             ),
           ],
         ),

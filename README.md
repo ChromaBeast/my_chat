@@ -1,16 +1,64 @@
-# my_chat
+# Super AI
 
-ChatBot
+A Flutter-based AI assistant app powered by Cloudflare Workers AI.
 
-## Getting Started
+## Features
 
-This project is a starting point for a Flutter application.
+- 💬 **AI Chat** - Conversational AI using Llama 3.2
+- 🎨 **Image Generation** - Create images with FLUX.1 Schnell
+- 🗣️ **Text-to-Speech** - Convert text to spoken audio
+- 🎤 **Speech-to-Text** - Transcribe voice to text
+- 🔐 **Google Sign-In** - Secure authentication with Firebase
+- 📜 **Chat History** - Persistent conversation storage
 
-A few resources to get you started if this is your first Flutter project:
+## Setup
 
-- [Lab: Write your first Flutter app](https://docs.flutter.dev/get-started/codelab)
-- [Cookbook: Useful Flutter samples](https://docs.flutter.dev/cookbook)
+### 1. Prerequisites
+- Flutter SDK 3.8.1+
+- Cloudflare account with Workers AI access
+- Firebase project configured
 
-For help getting started with Flutter development, view the
-[online documentation](https://docs.flutter.dev/), which offers tutorials,
-samples, guidance on mobile development, and a full API reference.
+### 2. Configuration
+
+Copy the example config and add your credentials:
+
+```bash
+cp config-example.json config.json
+```
+
+Then edit `config.json` with your actual values:
+
+```json
+{
+  "CLOUDFLARE_ACCOUNT_ID": "your_account_id",
+  "CLOUDFLARE_API_TOKEN": "your_api_token"
+}
+```
+
+### 3. Run the App
+
+```bash
+flutter pub get
+flutter run --dart-define-from-file=config.json
+```
+
+## Project Structure
+
+```
+lib/
+├── config.dart          # Environment configuration
+├── main.dart            # App entry point
+├── theme.dart           # App theming
+├── screens/             # UI screens
+├── services/            # API services
+├── controllers/         # GetX controllers
+├── models/              # Data models
+└── widgets/             # Reusable widgets
+```
+
+## Tech Stack
+
+- **Flutter** - UI framework
+- **GetX** - State management & routing
+- **Firebase** - Auth & Firestore
+- **Cloudflare Workers AI** - LLM & image generation

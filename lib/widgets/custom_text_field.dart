@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../theme.dart';
 
 class CustomTextField extends StatelessWidget {
   final TextEditingController controller;
@@ -20,10 +21,12 @@ class CustomTextField extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
+    final colors = AppTheme.colors;
+    final textStyles = AppTheme.textStyles;
+
     return Card(
-      color: theme.colorScheme.surface,
-      elevation: theme.brightness == Brightness.light ? 1 : 0,
+      color: colors.surface,
+      elevation: 0, // Monochrome Dark: no elevation
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
@@ -39,7 +42,7 @@ class CustomTextField extends StatelessWidget {
             filled: true,
             fillColor: Colors.transparent,
           ),
-          style: theme.textTheme.bodyLarge,
+          style: textStyles.bodyLarge,
         ),
       ),
     );

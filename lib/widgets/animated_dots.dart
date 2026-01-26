@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../theme.dart';
 
 class AnimatedDots extends StatefulWidget {
   final Color? color;
@@ -35,7 +36,7 @@ class _AnimatedDotsState extends State<AnimatedDots>
 
   @override
   Widget build(BuildContext context) {
-    final color = widget.color ?? Theme.of(context).colorScheme.primary;
+    final color = widget.color ?? AppTheme.colors.primary;
     return SizedBox(
       height: widget.size * 2,
       child: Row(

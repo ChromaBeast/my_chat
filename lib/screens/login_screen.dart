@@ -1,9 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
+import 'package:google_fonts/google_fonts.dart';
 import 'package:super_ai/common/custom_toast.dart';
 import 'package:super_ai/routes.dart';
 import 'package:super_ai/services/google_sign_in_service.dart';
-import '../widgets/feature_row.dart'; // Import reusable widget
+import '../widgets/noise_background.dart';
+import '../widgets/blob_shape.dart';
+import '../theme.dart';
 
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
@@ -39,106 +42,148 @@ class _LoginScreenState extends State<LoginScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
+    final colors = AppTheme.colors;
+
     return Scaffold(
-      backgroundColor: theme.colorScheme.surface,
-      appBar: AppBar(
-        backgroundColor: theme.colorScheme.surface,
-        elevation: 0,
-        centerTitle: true,
-        leading: Padding(
-          padding: const EdgeInsets.all(8.0),
-          child: Image.asset('assets/logo.png', width: 40, height: 40),
-        ),
-        title: Text(
-          'Welcome to SuperAI',
-          style: theme.textTheme.titleLarge?.copyWith(
-            fontWeight: FontWeight.bold,
-            color: theme.colorScheme.primary,
-          ),
-        ),
-      ),
-      body: Stack(
-        children: [
-          Center(
-            child: SingleChildScrollView(
-              child: Card(
-                elevation: 4,
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(24),
-                ),
-                color: theme.cardColor,
-                margin: const EdgeInsets.symmetric(horizontal: 32),
+      backgroundColor: colors.surface,
+      body: NoiseBackground(
+        child: Stack(
+          children: [
+            // Center Content
+            Center(
+              child: SingleChildScrollView(
                 child: Padding(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 24,
-                    vertical: 40,
-                  ),
+                  padding: const EdgeInsets.all(24.0),
                   child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    crossAxisAlignment: CrossAxisAlignment.center,
+                    mainAxisAlignment: MainAxisAlignment.center,
                     children: [
-                      Text(
-                        'Sign in to continue',
-                        style: theme.textTheme.bodyLarge?.copyWith(
-                          fontWeight: FontWeight.w500,
-                          fontSize: 18,
+                      // Logo / Title in Blob
+                      BlobShape(
+                        color: colors.surfaceContainerHighest,
+                        borderColor: colors.outline.withValues(alpha: 0.1),
+                        child: Column(
+                          children: [
+                            Image.asset(
+                              'assets/logo.png',
+                              width: 60,
+                              height: 60,
+                            ),
+                            const SizedBox(height: 16),
+                            Text(
+                              'SUPER AI',
+                              style: GoogleFonts.spaceMono(
+                                fontSize: 24,
+                                fontWeight: FontWeight.bold,
+                                letterSpacing: 4.0,
+                                color: colors.primary,
+                              ),
+                            ),
+                            const SizedBox(height: 8),
+                            Text(
+                              'Access the future',
+                              style: GoogleFonts.inter(
+                                fontSize: 14,
+                                color: colors.onSurfaceVariant,
+                              ),
+                            ),
+                          ],
                         ),
-                        textAlign: TextAlign.center,
                       ),
-                      const SizedBox(height: 24),
-                      _FeatureList(),
-                      const SizedBox(height: 32),
-                      // The sign-in button is now at the bottom outside the card
+
+                      const SizedBox(height: 48),
+
+                      // Feature List with styling override context
+                      Theme(
+                        data: Theme.of(context).copyWith(
+                          textTheme:
+                              GoogleFonts.interTextTheme(
+                                AppTheme.textStyles,
+                              ).apply(
+                                bodyColor: colors.primary,
+                                displayColor: colors.primary,
+                              ),
+                          iconTheme: IconThemeData(color: colors.primary),
+                        ),
+                        child: _FeatureList(),
+                      ),
                     ],
                   ),
                 ),
               ),
             ),
-          ),
-          // Sign in button at the bottom
-          Align(
-            alignment: Alignment.bottomCenter,
-            child: SafeArea(
-              minimum: const EdgeInsets.only(bottom: 24, left: 32, right: 32),
-              child: SizedBox(
-                width: double.infinity,
-                child: ElevatedButton(
-                  onPressed: _isLoading ? null : _signInWithGoogle,
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: Colors.white,
-                    foregroundColor: Colors.black87,
-                    elevation: 2,
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(16),
+
+            // Sign in button at the bottom
+            Align(
+              alignment: Alignment.bottomCenter,
+              child: SafeArea(
+                minimum: const EdgeInsets.only(bottom: 40, left: 32, right: 32),
+                child: SizedBox(
+                  width: double.infinity,
+                  height: 60,
+                  child: ElevatedButton(
+                    onPressed: _isLoading ? null : _signInWithGoogle,
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: Colors.white,
+                      foregroundColor: Colors.black,
+                      elevation: 0,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(30),
+                        side: BorderSide(
+                          color: Colors.white.withValues(alpha: 0.5),
+                        ),
+                      ),
+                      padding: const EdgeInsets.symmetric(horizontal: 24),
                     ),
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 24,
-                      vertical: 16,
-                    ),
-                    textStyle: const TextStyle(
-                      fontSize: 16,
-                      fontWeight: FontWeight.w500,
-                    ),
-                  ),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      const Text('Sign in with'),
-                      const SizedBox(width: 8),
-                      Image.asset('assets/google_g.png', width: 24, height: 24),
-                    ],
+                    child: _isLoading
+                        ? const SizedBox(
+                            width: 24,
+                            height: 24,
+                            child: CircularProgressIndicator(
+                              strokeWidth: 2,
+                              color: Colors.black,
+                            ),
+                          )
+                        : Row(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              const Text(
+                                'Sign in with',
+                                style: TextStyle(
+                                  fontWeight: FontWeight.bold,
+                                  fontSize: 16,
+                                ),
+                              ),
+                              const SizedBox(width: 12),
+                              Image.asset(
+                                'assets/google_g.png',
+                                width: 24,
+                                height: 24,
+                              ),
+                            ],
+                          ),
                   ),
                 ),
               ),
             ),
-          ),
-          if (_isLoading)
-            Container(
-              color: theme.colorScheme.surface.withValues(alpha: 0.7),
-              child: const Center(child: CircularProgressIndicator()),
+
+            // Background Watermark
+            Positioned(
+              top: -50,
+              left: -50,
+              child: Opacity(
+                opacity: 0.05,
+                child: Text(
+                  'AI',
+                  style: GoogleFonts.spaceMono(
+                    fontSize: 400,
+                    fontWeight: FontWeight.w900,
+                    color: Colors.white,
+                  ),
+                ),
+              ),
             ),
-        ],
+          ],
+        ),
       ),
     );
   }
@@ -147,31 +192,52 @@ class _LoginScreenState extends State<LoginScreen> {
 class _FeatureList extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
+    // Custom styled features ensuring high contrast
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        FeatureRow(
-          icon: Icons.chat_bubble_outline,
-          title: 'Chat',
-          desc: 'Converse with AI in natural language.',
+        _buildFeatureRow(Icons.chat_bubble_outline, 'Chat', 'Converse with AI'),
+        const SizedBox(height: 20),
+        _buildFeatureRow(
+          Icons.image_outlined,
+          'Image Gen',
+          'Create from prompts',
         ),
-        const SizedBox(height: 12),
-        FeatureRow(
-          icon: Icons.image,
-          title: 'Image Generation',
-          desc: 'Create images from your prompts.',
+        const SizedBox(height: 20),
+        _buildFeatureRow(Icons.mic_none, 'Voice', 'Speak naturally'),
+      ],
+    );
+  }
+
+  Widget _buildFeatureRow(IconData icon, String title, String desc) {
+    return Row(
+      children: [
+        Container(
+          padding: const EdgeInsets.all(12),
+          decoration: BoxDecoration(
+            color: const Color(0xFF2A2A2A),
+            borderRadius: BorderRadius.circular(12),
+            border: Border.all(color: Colors.white.withValues(alpha: 0.1)),
+          ),
+          child: Icon(icon, color: Colors.white, size: 20),
         ),
-        const SizedBox(height: 12),
-        FeatureRow(
-          icon: Icons.record_voice_over,
-          title: 'Text to Speech',
-          desc: 'Let AI read responses aloud.',
-        ),
-        const SizedBox(height: 12),
-        FeatureRow(
-          icon: Icons.mic,
-          title: 'Speech to Text',
-          desc: 'Dictate messages using your voice.',
+        const SizedBox(width: 16),
+        Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              title,
+              style: GoogleFonts.spaceMono(
+                fontWeight: FontWeight.bold,
+                fontSize: 14,
+                color: Colors.white,
+              ),
+            ),
+            Text(
+              desc,
+              style: GoogleFonts.inter(fontSize: 12, color: Colors.white54),
+            ),
+          ],
         ),
       ],
     );

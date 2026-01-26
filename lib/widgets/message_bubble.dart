@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_markdown_selectionarea/flutter_markdown.dart';
+import '../theme.dart';
 
 class MessageBubble extends StatelessWidget {
   final String text;
@@ -9,17 +10,15 @@ class MessageBubble extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final isLight = theme.brightness == Brightness.light;
-
-    // Use text directly for Markdown rendering, trimming whitespace.
+    final colors = AppTheme.colors;
     final cleanText = text.trim();
 
+    // User: White bubble, Black text. AI: Charcoal bubble, White text.
     final backgroundColor = isUser
-        ? theme.colorScheme.primary
-        : (isLight ? Colors.grey.shade100 : Colors.grey.shade900);
+        ? colors.primary
+        : colors.surfaceContainerHighest;
 
-    final textColor = isUser ? theme.colorScheme.onPrimary : Colors.white;
+    final textColor = isUser ? colors.onPrimary : colors.primary;
 
     return Container(
       constraints: BoxConstraints(
@@ -36,7 +35,7 @@ class MessageBubble extends StatelessWidget {
         ),
         boxShadow: [
           BoxShadow(
-            color: theme.colorScheme.shadow.withValues(alpha: 0.05),
+            color: colors.shadow.withValues(alpha: 0.05),
             blurRadius: 8,
             offset: const Offset(0, 2),
           ),
@@ -46,7 +45,7 @@ class MessageBubble extends StatelessWidget {
         child: MarkdownBody(
           data: cleanText,
           shrinkWrap: true,
-          styleSheet: MarkdownStyleSheet.fromTheme(theme).copyWith(
+          styleSheet: MarkdownStyleSheet(
             p: TextStyle(fontSize: 15, color: textColor, height: 1.4),
             strong: TextStyle(fontWeight: FontWeight.bold, color: textColor),
             em: TextStyle(fontStyle: FontStyle.italic, color: textColor),
@@ -79,10 +78,8 @@ class MessageBubble extends StatelessWidget {
               fontSize: 14,
               color: textColor,
               backgroundColor: isUser
-                  ? theme.colorScheme.primary.withValues(alpha: 0.3)
-                  : Colors.grey.shade200.withValues(
-                      alpha: 0.2,
-                    ), // Added alpha for better dark mode look
+                  ? colors.primary.withValues(alpha: 0.3)
+                  : colors.outline.withValues(alpha: 0.2),
               height: 1.5,
             ),
           ),

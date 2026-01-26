@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../theme.dart';
 
 class GradientBackground extends StatelessWidget {
   final Widget child;
@@ -8,10 +9,10 @@ class GradientBackground extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
+    final themeColors = AppTheme.colors;
     final defaultColors = [
-      theme.colorScheme.surface,
-      theme.colorScheme.surface.withValues(alpha: 0.9),
+      themeColors.surface,
+      themeColors.surface.withValues(alpha: 0.9),
     ];
 
     return Container(

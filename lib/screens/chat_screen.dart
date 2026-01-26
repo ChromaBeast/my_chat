@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../theme.dart';
 import 'package:flutter_chat_types/flutter_chat_types.dart' as types;
 import 'package:get/get.dart';
 import '../controllers/chat_controller.dart';
@@ -9,6 +10,7 @@ import '../widgets/message_bubble.dart';
 import 'chat_history_screen.dart';
 import '../models/chat_session_model.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import 'profile_screen.dart';
 
 class ChatScreen extends GetView<ChatController> {
   final String? sessionTitle;
@@ -68,39 +70,28 @@ class ChatScreen extends GetView<ChatController> {
 
   @override
   Widget build(BuildContext context) {
-    final isLight = Theme.of(context).brightness == Brightness.light;
-
     return Container(
-      color: isLight ? Colors.grey.shade50 : Colors.black,
+      color: Colors.transparent, // Transparent to show noise background
       child: Column(
         children: [
-          Divider(
-            height: 1,
-            color: Theme.of(context).colorScheme.primary.withValues(alpha: 0.1),
-          ),
+          Divider(height: 1, color: Colors.white.withValues(alpha: 0.1)),
           Obx(
             () => AnimatedContainer(
               duration: const Duration(milliseconds: 300),
               height: controller.isLoading.value ? 1 : 0,
               child: LinearProgressIndicator(
                 backgroundColor: Colors.transparent,
-                color: Theme.of(
-                  context,
-                ).colorScheme.primary.withValues(alpha: 0.5),
+                color: Colors.white.withValues(alpha: 0.5),
               ),
             ),
           ),
           Expanded(
             child: Obx(() {
               if (controller.messages.isEmpty) {
-                return Center(
+                return const Center(
                   child: Text(
                     'No messages yet',
-                    style: TextStyle(
-                      color: Theme.of(
-                        context,
-                      ).colorScheme.primary.withValues(alpha: 0.5),
-                    ),
+                    style: TextStyle(color: Colors.white54),
                   ),
                 );
               }
@@ -133,25 +124,18 @@ class ChatScreen extends GetView<ChatController> {
                             margin: const EdgeInsets.only(right: 8, bottom: 2),
                             decoration: BoxDecoration(
                               shape: BoxShape.circle,
-                              color: isLight
-                                  ? Colors.white
-                                  : Colors.grey.shade800,
-                              boxShadow: [
-                                BoxShadow(
-                                  color: Theme.of(
-                                    context,
-                                  ).colorScheme.shadow.withValues(alpha: 0.05),
-                                  blurRadius: 8,
-                                  offset: const Offset(0, 2),
-                                ),
-                              ],
+                              color: const Color(0xFF1A1A1A),
+                              border: Border.all(
+                                color: Colors.white.withValues(alpha: 0.2),
+                              ),
                             ),
                             child: ClipOval(
-                              child: Image.asset(
-                                'assets/logo.png',
-                                width: 20,
-                                height: 20,
-                                fit: BoxFit.cover,
+                              child: Padding(
+                                padding: const EdgeInsets.all(4.0),
+                                child: Image.asset(
+                                  'assets/logo.png',
+                                  fit: BoxFit.contain,
+                                ),
                               ),
                             ),
                           ),
@@ -243,9 +227,14 @@ class ChatScreen extends GetView<ChatController> {
             }),
           ),
           Obx(
-            () => ChatInput(
-              onSendPressed: controller.sendMessage,
-              isLoading: controller.isLoading.value,
+            () => Container(
+              padding: const EdgeInsets.only(
+                bottom: 120,
+              ), // Padding for FloatingNavBar
+              child: ChatInput(
+                onSendPressed: controller.sendMessage,
+                isLoading: controller.isLoading.value,
+              ),
             ),
           ),
         ],
@@ -259,13 +248,14 @@ class ChatScreenTabView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colorScheme = Theme.of(context).colorScheme;
+    final colors = AppTheme.colors;
+    final textStyles = AppTheme.textStyles;
     Get.find<ChatController>();
-    final isLight = Theme.of(context).brightness == Brightness.light;
+
     return DefaultTabController(
       length: 2,
       child: Scaffold(
-        backgroundColor: isLight ? Colors.grey.shade50 : Colors.black,
+        backgroundColor: colors.surface,
         appBar: AppBar(
           title: Row(
             children: [
@@ -279,49 +269,35 @@ class ChatScreenTabView extends StatelessWidget {
                 style: TextStyle(
                   fontSize: 16,
                   fontWeight: FontWeight.w500,
-                  color: Theme.of(context).colorScheme.secondary,
+                  color: colors.secondary,
                 ),
               ),
             ],
           ),
-          // actions: [
-          //   IconButton(
-          //     icon: const Icon(Icons.refresh_outlined),
-          //     onPressed: () {
-          //       controller.clearChat();
-          //     },
-          //     tooltip: 'Clear Chat',
-          //   ),
-          //   IconButton(
-          //     icon: Icon(
-          //       Get.isDarkMode
-          //
-          //            ?Icons.dark_mode_outlined: Icons.light_mode_outlined
-          //     ),
-          //     onPressed: () {
-          //       Get.changeThemeMode(
-          //         Get.isDarkMode ? ThemeMode.light : ThemeMode.dark,
-          //       );
-          //     },
-          //   ),
-          // ],
+          actions: [
+            IconButton(
+              icon: const Icon(Icons.person_outline),
+              onPressed: () {
+                Get.to(() => const ProfileScreen());
+              },
+              tooltip: 'Profile',
+            ),
+          ],
         ),
         body: Column(
           children: [
             Container(
-              color: colorScheme.surface,
+              color: colors.surface,
               padding: const EdgeInsets.only(top: 16),
               child: TabBar(
-                indicatorColor: colorScheme.primary,
-                labelColor: colorScheme.primary,
-                unselectedLabelColor: colorScheme.onSurface.withValues(
-                  alpha: 0.6,
-                ),
+                indicatorColor: colors.primary,
+                labelColor: colors.primary,
+                unselectedLabelColor: colors.onSurface.withValues(alpha: 0.6),
                 indicator: UnderlineTabIndicator(
-                  borderSide: BorderSide(width: 4, color: colorScheme.primary),
+                  borderSide: BorderSide(width: 4, color: colors.primary),
                   insets: const EdgeInsets.symmetric(horizontal: 32),
                 ),
-                labelStyle: Theme.of(context).textTheme.titleMedium,
+                labelStyle: textStyles.titleMedium,
                 tabs: const [
                   Tab(icon: Icon(Icons.chat_bubble_outline)),
                   Tab(icon: Icon(Icons.history)),

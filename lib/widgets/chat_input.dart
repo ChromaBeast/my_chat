@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import '../controllers/speech_to_text_controller.dart';
 import 'animated_dots.dart';
+import '../theme.dart';
 
 class ChatInput extends StatefulWidget {
   final Function(String) onSendPressed;
@@ -65,15 +66,16 @@ class _ChatInputState extends State<ChatInput> {
 
   @override
   Widget build(BuildContext context) {
-    final isLight = Theme.of(context).brightness == Brightness.light;
+    // Uses AppTheme static accessors as requested
+    final colors = AppTheme.colors;
 
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
       decoration: BoxDecoration(
-        color: Theme.of(context).scaffoldBackgroundColor,
+        color: colors.surface, // BackgroundBlack
         border: Border(
           top: BorderSide(
-            color: Theme.of(context).colorScheme.primary.withValues(alpha: 0.1),
+            color: colors.outline.withValues(alpha: 0.2), // BorderGrey
           ),
         ),
       ),
@@ -82,8 +84,11 @@ class _ChatInputState extends State<ChatInput> {
           Expanded(
             child: Container(
               decoration: BoxDecoration(
-                color: isLight ? Colors.grey.shade100 : Colors.grey.shade900,
+                color: colors.surfaceContainerHighest, // SurfaceCharcoal
                 borderRadius: BorderRadius.circular(24),
+                border: Border.all(
+                  color: colors.outline.withValues(alpha: 0.2),
+                ),
               ),
               child: Row(
                 children: [
@@ -93,30 +98,32 @@ class _ChatInputState extends State<ChatInput> {
                       focusNode: _focusNode,
                       enabled: !widget.isLoading,
                       decoration: InputDecoration(
-                        hintText:
-                            widget.isLoading
-                                ? 'Waiting for response...'
-                                : 'Type a message',
+                        hintText: widget.isLoading
+                            ? 'Waiting...'
+                            : 'Type a message',
                         hintStyle: TextStyle(
-                          color: Theme.of(
-                            context,
-                          ).colorScheme.primary.withValues(alpha: 0.5),
+                          color: colors.onSurfaceVariant.withValues(
+                            alpha: 0.5,
+                          ), // TextGrey
                           fontSize: 15,
                         ),
                         border: InputBorder.none,
+                        enabledBorder: InputBorder.none,
+                        focusedBorder: InputBorder.none,
                         contentPadding: const EdgeInsets.symmetric(
                           horizontal: 16,
                           vertical: 12,
                         ),
                       ),
                       style: TextStyle(
-                        color: Theme.of(context).colorScheme.primary,
+                        color: colors.primary, // PrimaryWhite
                         fontSize: 15,
                       ),
                       maxLines: 5,
                       minLines: 1,
                       textCapitalization: TextCapitalization.sentences,
                       onSubmitted: _canSend ? (_) => _handleSend() : null,
+                      keyboardAppearance: Brightness.dark,
                     ),
                   ),
                   Obx(() {
@@ -124,7 +131,7 @@ class _ChatInputState extends State<ChatInput> {
                       return Padding(
                         padding: const EdgeInsets.symmetric(horizontal: 4),
                         child: AnimatedDots(
-                          color: Theme.of(context).colorScheme.primary,
+                          color: colors.error, // AccentRed
                           size: 10,
                         ),
                       );
@@ -132,34 +139,31 @@ class _ChatInputState extends State<ChatInput> {
                       return IconButton(
                         icon: Icon(
                           Icons.mic,
-                          color: Theme.of(context).colorScheme.primary,
+                          color: colors.onSurfaceVariant, // TextGrey
                           size: 22,
                         ),
-                        onPressed:
-                            widget.isLoading
-                                ? null
-                                : () async {
-                                  await _sttController.listen(
-                                    localeId: 'en-IN',
-                                  );
-                                },
+                        onPressed: widget.isLoading
+                            ? null
+                            : () async {
+                                await _sttController.listen(localeId: 'en-IN');
+                              },
                         splashRadius: 20,
                         tooltip: 'Speak',
                       );
                     }
                   }),
                   AnimatedOpacity(
-                    opacity: _canSend && !widget.isLoading ? 1.0 : 0.5,
+                    opacity: _canSend && !widget.isLoading ? 1.0 : 0.3,
                     duration: const Duration(milliseconds: 200),
                     child: IconButton(
                       icon: Icon(
-                        Icons.send_rounded,
-                        color: Theme.of(context).colorScheme.primary,
-                        size: 20,
+                        Icons.arrow_upward_rounded, // Changed to arrow style
+                        color: colors.primary, // PrimaryWhite
+                        size: 24,
                       ),
                       onPressed: _canSend ? _handleSend : null,
                       splashRadius: 20,
-                      tooltip: 'Send message',
+                      tooltip: 'Send',
                     ),
                   ),
                   const SizedBox(width: 4),

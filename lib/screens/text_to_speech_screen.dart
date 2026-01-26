@@ -4,6 +4,7 @@ import 'package:get/get.dart';
 import '../controllers/text_to_speech_controller.dart';
 import '../widgets/animated_dots.dart';
 import '../widgets/custom_text_field.dart';
+import '../theme.dart';
 
 class TextToSpeechScreen extends GetView<TextToSpeechController> {
   const TextToSpeechScreen({super.key});
@@ -31,10 +32,10 @@ class TextToSpeechScreen extends GetView<TextToSpeechController> {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final isLight = theme.brightness == Brightness.light;
+    final theme = AppTheme.darkTheme;
+    final colors = AppTheme.colors;
     return Scaffold(
-      backgroundColor: isLight ? Colors.grey.shade50 : Colors.black,
+      backgroundColor: colors.surface,
       appBar: AppBar(
         title: Row(
           children: [
@@ -74,7 +75,7 @@ class TextToSpeechScreen extends GetView<TextToSpeechController> {
                   const SizedBox(height: 8),
                   Card(
                     color: theme.colorScheme.surface,
-                    elevation: isLight ? 1 : 0,
+                    elevation: 0,
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(16),
                     ),

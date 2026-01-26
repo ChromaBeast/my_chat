@@ -2,7 +2,7 @@ import 'dart:convert';
 import 'dart:developer';
 import 'dart:io';
 import 'package:dio/dio.dart';
-import 'package:flutter_dotenv/flutter_dotenv.dart';
+import '../config.dart';
 import '../models/image_generation_model.dart';
 
 /// Image generation service using Cloudflare Workers AI
@@ -19,8 +19,8 @@ class ImageGenerationService {
   static const String _model = '@cf/black-forest-labs/flux-1-schnell';
 
   ImageGenerationService() {
-    _accountId = dotenv.env['CLOUDFLARE_ACCOUNT_ID'] ?? '';
-    _apiToken = dotenv.env['CLOUDFLARE_API_TOKEN'] ?? '';
+    _accountId = Config.cloudflareAccountId;
+    _apiToken = Config.cloudflareApiToken;
 
     _dio = Dio(
       BaseOptions(
