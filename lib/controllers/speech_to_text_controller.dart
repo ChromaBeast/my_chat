@@ -47,7 +47,15 @@ class SpeechToTextController extends GetxController {
         );
         return;
       }
-      bool available = await speech.initialize();
+
+      bool available = await speech.initialize(
+        onError: (val) {
+          print('STT Error: $val');
+          isListening.value = false;
+        },
+        debugLogging: true,
+      );
+
       if (available) {
         speech.listen(
           onResult: (result) {
@@ -58,6 +66,12 @@ class SpeechToTextController extends GetxController {
               (selectedLocaleId.value.isNotEmpty
                   ? selectedLocaleId.value
                   : null),
+        );
+      } else {
+        Get.snackbar(
+          'Error',
+          'Speech recognition not available on this device',
+          snackPosition: SnackPosition.BOTTOM,
         );
       }
     } else {

@@ -17,11 +17,97 @@ class TextToSpeechController extends GetxController {
     _loadVoices();
   }
 
+  // Profiles
+  final RxList<Map<String, dynamic>> maleProfiles =
+      <Map<String, dynamic>>[].obs;
+  final RxList<Map<String, dynamic>> femaleProfiles =
+      <Map<String, dynamic>>[].obs;
+
   Future<void> _loadVoices() async {
     final v = await flutterTts.getVoices;
-    voices.value = v;
+    if (v is List) {
+      voices.value = v.map((e) {
+        if (e is Map) {
+          return Map<String, dynamic>.from(
+            e.map((key, value) => MapEntry(key.toString(), value)),
+          );
+        }
+        return e;
+      }).toList();
+    }
+    _generateProfiles();
+
     if (voices.isNotEmpty) {
-      selectedVoice.value = voices.first['name'] ?? '';
+      // Default to first profile if available, else first voice
+      if (maleProfiles.isNotEmpty) {
+        selectedVoice.value = maleProfiles.first['name'];
+      } else {
+        final first = voices.first;
+        if (first is Map) {
+          selectedVoice.value = first['name'] ?? '';
+        }
+      }
+    }
+  }
+
+  void _generateProfiles() {
+    maleProfiles.clear();
+    femaleProfiles.clear();
+
+    // Filter for English voices primarily
+    final englishVoices = voices.where((v) {
+      final locale = (v['locale'] ?? '').toString().toLowerCase();
+      return locale.startsWith('en');
+    }).toList();
+
+    // Fallback if no english voices
+    final sourceVoices = englishVoices.isNotEmpty ? englishVoices : voices;
+
+    for (var voice in sourceVoices) {
+      final name = (voice['name'] ?? '').toString().toLowerCase();
+      // Heuristics
+      if (name.contains('male') && !name.contains('female')) {
+        if (maleProfiles.length < 5) maleProfiles.add(voice);
+      } else if (name.contains('female')) {
+        if (femaleProfiles.length < 5) femaleProfiles.add(voice);
+      } else if (name.contains('david') ||
+          name.contains('mark') ||
+          name.contains('james') ||
+          name.contains('george') ||
+          name.contains('daniel')) {
+        if (maleProfiles.length < 5) maleProfiles.add(voice);
+      } else if (name.contains('zira') ||
+          name.contains('susan') ||
+          name.contains('hazel') ||
+          name.contains('catherine') ||
+          name.contains('helen')) {
+        if (femaleProfiles.length < 5) femaleProfiles.add(voice);
+      }
+    }
+
+    // Fill remaining slots round robin if unknown gender
+    int index = 0;
+    while ((maleProfiles.length < 5 || femaleProfiles.length < 5) &&
+        index < sourceVoices.length) {
+      final voice = sourceVoices[index];
+      // Check if already added
+      if (!maleProfiles.contains(voice) && !femaleProfiles.contains(voice)) {
+        // Determine where to put based on simple parity or filling gaps
+        if (maleProfiles.length < 5) {
+          maleProfiles.add(voice);
+        } else if (femaleProfiles.length < 5) {
+          femaleProfiles.add(voice);
+        }
+      }
+      index++;
+    }
+
+    // Trim to 5 each
+    if (maleProfiles.length > 5) {
+      maleProfiles.value = maleProfiles.take(5).toList();
+    }
+    if (femaleProfiles.length > 5) {
+      femaleProfiles.value = femaleProfiles.take(5).toList();
     }
   }
 
@@ -119,7 +205,8 @@ class TextToSpeechController extends GetxController {
   @override
   void onClose() {
     flutterTts.stop();
-    textController.dispose();
+    // Do not dispose textController as it may be reused or accessed during disposal
+    // textController.dispose();
     super.onClose();
   }
 }

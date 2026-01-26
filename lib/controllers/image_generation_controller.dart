@@ -33,15 +33,13 @@ class ImageGenerationController extends GetxController {
 
   // Available options
   final List<String> availableSizes = [
-    '672x1566', // Portrait - Tall
-    '768x1366', // Portrait
-    '836x1254', // Portrait - Moderate
-    '916x1145', // Portrait - Slight
-    '1024x1024', // Square
-    '1145x916', // Landscape - Slight
-    '1254x836', // Landscape - Moderate
-    '1366x768', // Landscape
-    '1566x672', // Landscape - Wide
+    '576x1024', // 9:16 Portrait
+    '768x1024', // 3:4 Portrait
+    '1024x1024', // 1:1 Square
+    '1024x768', // 4:3 Landscape
+    '1024x576', // 16:9 Landscape
+    '768x1344', // Tall Portrait
+    '1344x768', // Wide Landscape
   ];
 
   final List<ImageFormat> availableFormats = ImageFormat.values;

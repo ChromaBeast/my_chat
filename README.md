@@ -35,6 +35,25 @@ Then edit `config.json` with your actual values:
 }
 ```
 
+#### Getting Cloudflare Credentials
+
+**Account ID:**
+1. Log in to the [Cloudflare Dashboard](https://dash.cloudflare.com/)
+2. Click on **Workers & Pages** in the left sidebar
+3. Your **Account ID** is displayed on the right side of the overview page
+
+**API Token:**
+1. Go to [Cloudflare API Tokens](https://dash.cloudflare.com/profile/api-tokens)
+2. Click **Create Token**
+3. Select **Create Custom Token**
+4. Configure the token:
+   - **Token name:** `Workers AI Token` (or any name)
+   - **Permissions:** 
+     - Account → Workers AI → Read
+   - **Account Resources:** Include your account
+5. Click **Continue to summary** → **Create Token**
+6. Copy the token immediately (it won't be shown again)
+
 ### 3. Run the App
 
 ```bash

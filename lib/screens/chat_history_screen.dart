@@ -42,13 +42,14 @@ class _ChatHistoryScreenState extends State<ChatHistoryScreen> {
     final colorScheme = AppTheme.colors;
     final user = FirebaseAuth.instance.currentUser;
     final userId = user?.uid;
+
     return Column(
       children: [
         Padding(
-          padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
+          padding: const EdgeInsets.fromLTRB(16, 16, 16, 12),
           child: TextField(
             decoration: InputDecoration(
-              hintText: 'Search sessions...',
+              hintText: 'Search conversations...',
               prefixIcon: const Icon(Icons.search),
               border: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(12),
@@ -78,184 +79,62 @@ class _ChatHistoryScreenState extends State<ChatHistoryScreen> {
                 return const Center(child: CircularProgressIndicator());
               }
               if (!snapshot.hasData || snapshot.data!.docs.isEmpty) {
-                return Center(
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      Icon(
-                        Icons.history,
-                        size: 64,
-                        color: colorScheme.primary.withValues(alpha: 0.2),
-                      ),
-                      const SizedBox(height: 16),
-                      Text(
-                        'No chat history found.',
-                        style: Theme.of(context).textTheme.titleMedium,
-                      ),
-                      const SizedBox(height: 8),
-                      Text(
-                        'Start a new conversation!',
-                        style: Theme.of(context).textTheme.bodyMedium,
-                      ),
-                    ],
-                  ),
-                );
+                return _buildEmptyState(colorScheme);
               }
+
               final sessions = snapshot.data!.docs
                   .map((doc) => ChatSessionModel.fromFirestore(doc))
                   .where((session) {
                     final title = session.title.toLowerCase();
-                    final messages = session.messages;
-                    final snippet = messages.isNotEmpty
-                        ? (messages.first.message as dynamic).text
-                                  ?.toString()
-                                  .toLowerCase() ??
-                              ''
-                        : '';
-                    return _search.isEmpty ||
-                        title.contains(_search) ||
-                        snippet.contains(_search);
+                    return _search.isEmpty || title.contains(_search);
                   })
                   .toList();
+
               if (sessions.isEmpty) {
-                return Center(child: Text('No sessions match your search.'));
+                return const Center(child: Text('No matching sessions.'));
               }
+
+              // Group by date
+              final grouped = <String, List<ChatSessionModel>>{};
+              for (var session in sessions) {
+                final dateKey = _getDateKey(session.timestamp);
+                if (!grouped.containsKey(dateKey)) {
+                  grouped[dateKey] = [];
+                }
+                grouped[dateKey]!.add(session);
+              }
+
               return ListView.builder(
                 padding: const EdgeInsets.symmetric(
-                  horizontal: 12,
+                  horizontal: 16,
                   vertical: 8,
                 ),
-                itemCount: sessions.length,
-                itemBuilder: (context, index) {
-                  final session = sessions[index];
-                  final title = session.title;
-                  final timestamp = session.timestamp;
-                  final sessionId = session.id;
-                  return Dismissible(
-                    key: ValueKey(sessionId),
-                    direction: DismissDirection.endToStart,
-                    background: Container(
-                      alignment: Alignment.centerRight,
-                      padding: const EdgeInsets.symmetric(horizontal: 24),
-                      color: colorScheme.error.withValues(alpha: 0.1),
-                      child: Icon(Icons.delete, color: colorScheme.error),
-                    ),
-                    confirmDismiss: (_) async {
-                      return await Get.dialog<bool>(
-                            AlertDialog(
-                              title: const Text('Delete Session'),
-                              content: const Text(
-                                'Are you sure you want to delete this session?',
-                              ),
-                              actions: [
-                                TextButton(
-                                  onPressed: () => Get.back(result: false),
-                                  child: const Text('Cancel'),
-                                ),
-                                TextButton(
-                                  onPressed: () => Get.back(result: true),
-                                  child: const Text(
-                                    'Delete',
-                                    style: TextStyle(color: Colors.red),
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ) ??
-                          false;
-                    },
-                    onDismissed: (_) async {
-                      await FirebaseFirestore.instance
-                          .collection('chat_sessions')
-                          .doc(sessionId)
-                          .delete();
-                      CustomToast.showSuccess('Session deleted');
-                    },
-                    child: Card(
-                      elevation: 2,
-                      margin: const EdgeInsets.symmetric(vertical: 6),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(16),
+                itemCount: grouped.keys.length,
+                itemBuilder: (context, groupIndex) {
+                  final key = grouped.keys.elementAt(groupIndex);
+                  final groupSessions = grouped[key]!;
+
+                  return Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Padding(
+                        padding: const EdgeInsets.symmetric(
+                          vertical: 8,
+                          horizontal: 4,
+                        ),
+                        child: Text(
+                          key,
+                          style: TextStyle(
+                            color: colorScheme.onSurface.withValues(alpha: 0.5),
+                            fontWeight: FontWeight.bold,
+                            fontSize: 12,
+                          ),
+                        ),
                       ),
-                      child: ListTile(
-                        leading: CircleAvatar(
-                          backgroundColor: colorScheme.primary.withValues(
-                            alpha: 0.12,
-                          ),
-                          child: Icon(
-                            Icons.chat_bubble_outline,
-                            color: colorScheme.primary,
-                          ),
-                        ),
-                        title: GestureDetector(
-                          onTap: () async {
-                            final controller = TextEditingController(
-                              text: title,
-                            );
-                            final newTitle = await Get.dialog<String>(
-                              AlertDialog(
-                                title: const Text('Rename Session'),
-                                content: TextField(
-                                  autofocus: true,
-                                  decoration: const InputDecoration(
-                                    hintText: 'Enter new title',
-                                  ),
-                                  controller: controller,
-                                  onSubmitted: (v) =>
-                                      Get.back(result: v.trim()),
-                                ),
-                                actions: [
-                                  TextButton(
-                                    onPressed: () => Get.back(),
-                                    child: const Text('Cancel'),
-                                  ),
-                                  TextButton(
-                                    onPressed: () => Get.back(
-                                      result: controller.text.trim(),
-                                    ),
-                                    child: const Text('Save'),
-                                  ),
-                                ],
-                              ),
-                            );
-                            if (newTitle != null &&
-                                newTitle.isNotEmpty &&
-                                newTitle != title) {
-                              await FirebaseFirestore.instance
-                                  .collection('chat_sessions')
-                                  .doc(sessionId)
-                                  .update({'title': newTitle});
-                              CustomToast.showSuccess('Session renamed');
-                            }
-                          },
-                          child: Text(
-                            title,
-                            style: Theme.of(context).textTheme.titleMedium,
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                        ),
-                        subtitle: Text(
-                          formatChatSessionTime(timestamp),
-                          style: Theme.of(context).textTheme.bodySmall
-                              ?.copyWith(
-                                color: colorScheme.primary.withValues(
-                                  alpha: 0.7,
-                                ),
-                              ),
-                        ),
-                        onTap: () async {
-                          final chatController = Get.find<ChatController>();
-                          await chatController.loadSessionFromFirestore(
-                            session.toMap(),
-                          );
-                          Get.back();
-                          final tabController = DefaultTabController.of(
-                            context,
-                          );
-                          tabController.animateTo(0);
-                        },
+                      ...groupSessions.map(
+                        (session) => _buildSessionCard(session, colorScheme),
                       ),
-                    ),
+                    ],
                   );
                 },
               );
@@ -264,5 +143,137 @@ class _ChatHistoryScreenState extends State<ChatHistoryScreen> {
         ),
       ],
     );
+  }
+
+  String _getDateKey(DateTime date) {
+    final now = DateTime.now();
+    final today = DateTime(now.year, now.month, now.day);
+    final yesterday = today.subtract(const Duration(days: 1));
+    final sessionDate = DateTime(date.year, date.month, date.day);
+
+    if (sessionDate == today) return 'TODAY';
+    if (sessionDate == yesterday) return 'YESTERDAY';
+    if (now.difference(date).inDays < 7) return 'PREVIOUS 7 DAYS';
+    return 'OLDER';
+  }
+
+  Widget _buildEmptyState(ColorScheme colorScheme) {
+    return Center(
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          Icon(
+            Icons.history,
+            size: 64,
+            color: colorScheme.primary.withValues(alpha: 0.2),
+          ),
+          const SizedBox(height: 16),
+          Text(
+            'No history yet',
+            style: TextStyle(
+              color: colorScheme.onSurface.withValues(alpha: 0.6),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildSessionCard(ChatSessionModel session, ColorScheme colorScheme) {
+    final isVoice = session.sessionType == 'voice';
+    return Dismissible(
+      key: ValueKey(session.id),
+      direction: DismissDirection.endToStart,
+      background: Container(
+        margin: const EdgeInsets.only(bottom: 12),
+        decoration: BoxDecoration(
+          color: Colors.red.withValues(alpha: 0.1),
+          borderRadius: BorderRadius.circular(12),
+        ),
+        alignment: Alignment.centerRight,
+        padding: const EdgeInsets.only(right: 20),
+        child: const Icon(Icons.delete, color: Colors.red),
+      ),
+      confirmDismiss: (_) => _confirmDelete(),
+      onDismissed: (_) async {
+        await FirebaseFirestore.instance
+            .collection('chat_sessions')
+            .doc(session.id)
+            .delete();
+        CustomToast.showSuccess('Deleted');
+      },
+      child: Card(
+        elevation: 0,
+        color: colorScheme.surface,
+        margin: const EdgeInsets.only(bottom: 12),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(16),
+          side: BorderSide(
+            color: colorScheme.onSurface.withValues(alpha: 0.05),
+          ),
+        ),
+        child: ListTile(
+          contentPadding: const EdgeInsets.symmetric(
+            horizontal: 16,
+            vertical: 8,
+          ),
+          leading: Container(
+            padding: const EdgeInsets.all(10),
+            decoration: BoxDecoration(
+              color: (isVoice ? Colors.redAccent : colorScheme.primary)
+                  .withValues(alpha: 0.1),
+              shape: BoxShape.circle,
+            ),
+            child: Icon(
+              isVoice ? Icons.mic : Icons.chat_bubble_outline,
+              color: isVoice ? Colors.redAccent : colorScheme.primary,
+              size: 20,
+            ),
+          ),
+          title: Text(
+            session.title,
+            style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 16),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+          ),
+          subtitle: Text(
+            DateFormat('h:mm a').format(session.timestamp),
+            style: TextStyle(
+              color: colorScheme.onSurface.withValues(alpha: 0.5),
+              fontSize: 12,
+            ),
+          ),
+          onTap: () async {
+            final chatController = Get.find<ChatController>();
+            await chatController.loadSessionFromFirestore(session.toMap());
+            // Switch tab
+            DefaultTabController.of(context).animateTo(0);
+          },
+        ),
+      ),
+    );
+  }
+
+  Future<bool> _confirmDelete() async {
+    return await Get.dialog<bool>(
+          AlertDialog(
+            title: const Text('Delete'),
+            content: const Text('Delete this conversation?'),
+            actions: [
+              TextButton(
+                onPressed: () => Get.back(result: false),
+                child: const Text('Cancel'),
+              ),
+              TextButton(
+                onPressed: () => Get.back(result: true),
+                child: const Text(
+                  'Delete',
+                  style: TextStyle(color: Colors.red),
+                ),
+              ),
+            ],
+          ),
+        ) ??
+        false;
   }
 }

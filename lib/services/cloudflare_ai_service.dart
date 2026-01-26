@@ -10,8 +10,8 @@ class CloudflareAIService extends GetxService {
   final String accountId = Config.cloudflareAccountId;
   final String apiToken = Config.cloudflareApiToken;
 
-  // Cost-effective model: smallest Llama model
-  static const String _model = '@cf/meta/llama-3.2-1b-instruct';
+  // Cost-effective model: IBM Granite 4.0 H Micro
+  static const String _model = '@cf/ibm-granite/granite-4.0-h-micro';
 
   final RxList<Map<String, String>> conversationHistory =
       <Map<String, String>>[].obs;
@@ -44,6 +44,24 @@ class CloudflareAIService extends GetxService {
 
   Stream<String> getChatCompletion(List<Map<String, String>> messages) async* {
     try {
+      // Debug: Check if credentials are loaded
+      // Debug: Check if credentials are loaded (masked)
+      developer.log(
+        'Account ID loaded: ${accountId.isNotEmpty}, Token loaded: ${apiToken.isNotEmpty}',
+        name: 'CloudflareAI/Debug',
+      );
+      // Masked URL logging
+      developer.log('Requesting model: $_model', name: 'CloudflareAI/Debug');
+
+      if (accountId.isEmpty || apiToken.isEmpty) {
+        developer.log(
+          'ERROR: Cloudflare credentials are empty! Check config.json and --dart-define-from-file',
+          name: 'CloudflareAI/Error',
+        );
+        yield 'Error: API credentials not configured. Please check your config.json file.';
+        return;
+      }
+
       final client = http.Client();
       final request = http.Request('POST', Uri.parse(_baseUrl))
         ..headers['Content-Type'] = 'application/json'
@@ -57,38 +75,46 @@ class CloudflareAIService extends GetxService {
 
       final response = await client.send(request);
 
+      developer.log(
+        'Response status: ${response.statusCode}',
+        name: 'CloudflareAI/Debug',
+      );
+
       if (response.statusCode == 200) {
         String fullResponse = '';
+        String buffer = ''; // Buffer for incomplete lines
+
         await for (var chunk in response.stream.transform(utf8.decoder)) {
-          final lines = chunk.split('\n');
-          for (var line in lines) {
-            if (line.startsWith('data: ')) {
-              final data = line.substring(6).trim();
-              if (data == '[DONE]') {
-                break;
-              }
-              try {
-                final Map<String, dynamic> parsedData = jsonDecode(data);
-                // Cloudflare Workers AI streaming response format
-                if (parsedData['response'] != null) {
-                  final newContent = parsedData['response'] as String;
-                  fullResponse += newContent;
-                  yield _cleanResponse(newContent);
-                }
-              } catch (e) {
-                developer.log(
-                  'Error decoding JSON chunk: $e, line: $line',
-                  name: 'CloudflareAI/StreamError',
-                );
-              }
+          buffer += chunk;
+
+          final lines = buffer.split('\n');
+          // Keep the last part in buffer
+          for (int i = 0; i < lines.length - 1; i++) {
+            final texts = _processChunkLine(lines[i]);
+            for (final text in texts) {
+              fullResponse += text;
+              yield text;
             }
           }
+          buffer = lines.last;
         }
+
+        // Process any remaining buffer
+        if (buffer.trim().isNotEmpty) {
+          final texts = _processChunkLine(buffer);
+          for (final text in texts) {
+            fullResponse += text;
+            yield text;
+          }
+        }
+
         // Add the full response to history after streaming
-        conversationHistory.add({
-          'role': 'assistant',
-          'content': _cleanResponse(fullResponse),
-        });
+        if (fullResponse.isNotEmpty) {
+          conversationHistory.add({
+            'role': 'assistant',
+            'content': _cleanResponse(fullResponse),
+          });
+        }
       } else {
         final errorBody = await response.stream.bytesToString();
         developer.log(
@@ -106,6 +132,37 @@ class CloudflareAIService extends GetxService {
       );
       throw Exception('Error: $e');
     }
+  }
+
+  // Helper to process a single SSE line
+  List<String> _processChunkLine(String line) {
+    if (line.trim().isEmpty) return [];
+    if (line.startsWith('data: ')) {
+      final data = line.substring(6).trim();
+      if (data == '[DONE]') return [];
+
+      try {
+        final Map<String, dynamic> parsedData = jsonDecode(data);
+        if (parsedData['choices'] != null &&
+            (parsedData['choices'] as List).isNotEmpty) {
+          // Handle standard OpenAI/Cloudflare format
+          final delta = parsedData['choices'][0]['delta'];
+          if (delta != null && delta['content'] != null) {
+            return [_cleanResponse(delta['content'].toString())];
+          }
+        }
+        // Handle Workers AI specific format if different
+        if (parsedData['response'] != null) {
+          return [_cleanResponse(parsedData['response'].toString())];
+        }
+      } catch (e) {
+        developer.log(
+          'Error decoding JSON chunk: $e, line: $line',
+          name: 'CloudflareAI/StreamError',
+        );
+      }
+    }
+    return [];
   }
 
   @override

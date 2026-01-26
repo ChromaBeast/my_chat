@@ -2,254 +2,101 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
 import '../controllers/text_to_speech_controller.dart';
-import '../widgets/animated_dots.dart';
 import '../widgets/custom_text_field.dart';
+import '../widgets/section_header.dart';
+import '../widgets/speak_button.dart';
+import '../widgets/voice_selector.dart';
 import '../theme.dart';
 
 class TextToSpeechScreen extends GetView<TextToSpeechController> {
   const TextToSpeechScreen({super.key});
 
-  String getLanguageName(String locale) {
-    const languageMap = {
-      'en-IN': 'English (India)',
-      'en-US': 'English (United States)',
-      'en-GB': 'English (UK)',
-      'hi-IN': 'Hindi (India)',
-      'fr-FR': 'French (France)',
-      'es-ES': 'Spanish (Spain)',
-      'de-DE': 'German (Germany)',
-      'it-IT': 'Italian (Italy)',
-      'ja-JP': 'Japanese',
-      'ko-KR': 'Korean',
-      'zh-CN': 'Chinese (Mandarin)',
-      'ru-RU': 'Russian',
-      'pt-BR': 'Portuguese (Brazil)',
-      'ar-SA': 'Arabic (Saudi Arabia)',
-      // Add more as needed
-    };
-    return languageMap[locale] ?? locale;
-  }
-
   @override
   Widget build(BuildContext context) {
     final theme = AppTheme.darkTheme;
-    final colors = AppTheme.colors;
+
     return Scaffold(
-      backgroundColor: colors.surface,
+      backgroundColor: Colors.transparent,
       appBar: AppBar(
+        backgroundColor: Colors.transparent,
+        elevation: 0,
+        centerTitle: true,
         title: Row(
+          mainAxisSize: MainAxisSize.min,
           children: [
             Container(
               padding: const EdgeInsets.all(4),
-              child: Image.asset('assets/logo.png', width: 32, height: 32),
+              child: Image.asset('assets/logo.png', width: 24, height: 24),
             ),
-            const SizedBox(width: 12),
+            const SizedBox(width: 8),
             Text(
               'Text to Speech',
               style: TextStyle(
-                fontSize: 16,
-                fontWeight: FontWeight.w500,
-                color: theme.colorScheme.primary,
+                fontSize: 18,
+                fontWeight: FontWeight.w600,
+                color: theme.colorScheme.onSurface,
+                letterSpacing: 0.5,
               ),
             ),
           ],
         ),
       ),
-      body: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 32),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Obx(() {
-              if (controller.voices.isEmpty) return const SizedBox();
-              return Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
+      body: Stack(
+        children: [
+          // Scrollable Content
+          Positioned.fill(
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.fromLTRB(20, 10, 20, 120),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  Text(
-                    'Voice',
-                    style: theme.textTheme.labelLarge?.copyWith(
-                      color: theme.colorScheme.primary,
-                      fontWeight: FontWeight.bold,
-                    ),
+                  // Voice Selection Section
+                  const SectionHeader(title: 'Voice'),
+                  const SizedBox(height: 12),
+                  VoiceSelector(
+                    voices: controller.voices,
+                    selectedVoice: controller.selectedVoice,
                   ),
-                  const SizedBox(height: 8),
-                  Card(
-                    color: theme.colorScheme.surface,
-                    elevation: 0,
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(16),
+
+                  const SizedBox(height: 24),
+
+                  // Text Input Section
+                  const SectionHeader(title: 'Message'),
+                  const SizedBox(height: 12),
+                  Container(
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(20),
+                      boxShadow: [
+                        BoxShadow(
+                          color: Colors.black.withValues(alpha: 0.1),
+                          blurRadius: 12,
+                          offset: const Offset(0, 4),
+                        ),
+                      ],
                     ),
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 12,
-                        vertical: 2,
-                      ),
-                      child: DropdownButton<String>(
-                        value: controller.selectedVoice.value.isNotEmpty
-                            ? controller.selectedVoice.value
-                            : null,
-                        items: controller.voices.map<DropdownMenuItem<String>>((
-                          voice,
-                        ) {
-                          final name = voice['name'] ?? '';
-                          final lang = voice['locale'] ?? '';
-                          final gender = voice['gender'] ?? '';
-                          return DropdownMenuItem(
-                            value: name,
-                            child: Row(
-                              crossAxisAlignment: CrossAxisAlignment.center,
-                              children: [
-                                const Icon(Icons.record_voice_over, size: 20),
-                                const SizedBox(width: 10),
-                                Expanded(
-                                  child: Column(
-                                    crossAxisAlignment:
-                                        CrossAxisAlignment.start,
-                                    children: [
-                                      Text(
-                                        name,
-                                        style: theme.textTheme.bodyLarge
-                                            ?.copyWith(
-                                              fontWeight: FontWeight.w500,
-                                            ),
-                                      ),
-                                      Row(
-                                        children: [
-                                          if (lang.isNotEmpty)
-                                            Container(
-                                              margin: const EdgeInsets.only(
-                                                top: 4,
-                                                right: 6,
-                                              ),
-                                              padding:
-                                                  const EdgeInsets.symmetric(
-                                                    horizontal: 8,
-                                                    vertical: 2,
-                                                  ),
-                                              decoration: BoxDecoration(
-                                                color: theme.colorScheme.primary
-                                                    .withValues(alpha: 0.08),
-                                                borderRadius:
-                                                    BorderRadius.circular(8),
-                                              ),
-                                              child: Text(
-                                                getLanguageName(lang),
-                                                style: theme.textTheme.bodySmall
-                                                    ?.copyWith(
-                                                      color: theme
-                                                          .colorScheme
-                                                          .primary,
-                                                      fontWeight:
-                                                          FontWeight.w500,
-                                                    ),
-                                              ),
-                                            ),
-                                          if (gender.isNotEmpty)
-                                            Container(
-                                              margin: const EdgeInsets.only(
-                                                top: 4,
-                                              ),
-                                              padding:
-                                                  const EdgeInsets.symmetric(
-                                                    horizontal: 8,
-                                                    vertical: 2,
-                                                  ),
-                                              decoration: BoxDecoration(
-                                                color: theme
-                                                    .colorScheme
-                                                    .secondary
-                                                    .withValues(alpha: 0.12),
-                                                borderRadius:
-                                                    BorderRadius.circular(8),
-                                              ),
-                                              child: Text(
-                                                gender,
-                                                style: theme.textTheme.bodySmall
-                                                    ?.copyWith(
-                                                      color: theme
-                                                          .colorScheme
-                                                          .secondary,
-                                                      fontWeight:
-                                                          FontWeight.w500,
-                                                    ),
-                                              ),
-                                            ),
-                                        ],
-                                      ),
-                                    ],
-                                  ),
-                                ),
-                              ],
-                            ),
-                          );
-                        }).toList(),
-                        onChanged: (value) {
-                          if (value != null)
-                            controller.selectedVoice.value = value;
-                        },
-                        isExpanded: true,
-                        underline: const SizedBox(),
-                        icon: const Icon(Icons.arrow_drop_down),
-                        dropdownColor: theme.colorScheme.surface,
-                      ),
+                    child: CustomTextField(
+                      controller: controller.textController,
+                      labelText: 'Type something to speak...',
+                      minLines: 6,
+                      maxLines: 10,
                     ),
                   ),
                 ],
-              );
-            }),
-            const SizedBox(height: 16),
-            Text(
-              'Enter text to speak',
-              style: theme.textTheme.labelLarge?.copyWith(
-                color: theme.colorScheme.primary,
-                fontWeight: FontWeight.bold,
               ),
             ),
-            const SizedBox(height: 8),
-            CustomTextField(
-              controller: controller.textController,
-              labelText: '',
-              minLines: 2,
-              maxLines: 5,
+          ),
+
+          // Floating Action Button
+          Positioned(
+            left: 20,
+            right: 20,
+            bottom: 110, // Sufficient clearance for the floating nav bar
+            child: SpeakButton(
+              isSpeaking: controller.isSpeaking,
+              onSpeak: controller.speak,
             ),
-            const SizedBox(height: 32),
-          ],
-        ),
-      ),
-      bottomNavigationBar: Obx(
-        () => controller.isSpeaking.value
-            ? Column(
-                children: [
-                  const SizedBox(height: 16),
-                  AnimatedDots(color: theme.colorScheme.primary, size: 10),
-                ],
-              )
-            : Padding(
-                padding: const EdgeInsets.all(16.0),
-                child: ElevatedButton.icon(
-                  icon: const Icon(Icons.mic),
-                  label: Text('Speak'),
-                  onPressed: controller.isSpeaking.value
-                      ? null
-                      : controller.speak,
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: theme.colorScheme.primary,
-                    foregroundColor: theme.colorScheme.onPrimary,
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 32,
-                      vertical: 18,
-                    ),
-                    textStyle: const TextStyle(
-                      fontSize: 18,
-                      fontWeight: FontWeight.bold,
-                    ),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(16),
-                    ),
-                    elevation: 2,
-                  ),
-                ),
-              ),
+          ),
+        ],
       ),
     );
   }

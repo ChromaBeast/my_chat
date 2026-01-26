@@ -39,7 +39,11 @@ class ImageGenerationService {
     _dio.interceptors.add(
       LogInterceptor(
         requestBody: true,
-        responseBody: false, // Binary response
+        requestHeader: false, // Hide headers (contains Auth token)
+        responseHeader: true,
+        responseBody:
+            false, // Binary response - keeping false to avoid console flooding
+        error: true,
         logPrint: (object) => log(object.toString()),
       ),
     );
@@ -54,9 +58,16 @@ class ImageGenerationService {
     double imageStrength = 0.8,
     ImageGenerationMode? mode,
   }) async {
+    // Debug: Log credentials status
+    log(
+      'ImageGen - Account ID loaded: ${_accountId.isNotEmpty}, Token loaded: ${_apiToken.isNotEmpty}',
+    );
+    log('ImageGen - Prompt: $prompt');
+
     if (_accountId.isEmpty || _apiToken.isEmpty) {
+      log('ERROR: Cloudflare credentials are empty! Check config.json');
       throw Exception(
-        'Cloudflare credentials not found in environment variables',
+        'Cloudflare credentials not found. Please check your config.json file and ensure you are running with --dart-define-from-file=config.json',
       );
     }
 
@@ -93,20 +104,72 @@ class ImageGenerationService {
           _model,
           data: requestData,
           options: Options(
-            responseType: ResponseType.bytes, // Binary image response
+            responseType:
+                ResponseType.bytes, // Get raw bytes to check parsing manually
+            validateStatus: (status) =>
+                true, // Handle errors manually to parse JSON body
           ),
         );
 
         stopwatch.stop();
         log('Request completed in ${stopwatch.elapsed.inSeconds} seconds');
         log('Response Status: ${response.statusCode}');
+        log('Response Content-Type: ${response.headers.value('content-type')}');
 
         if (response.data == null) {
           throw Exception('Received null response from server');
         }
 
-        // Cloudflare returns binary PNG data directly
+        final contentType = response.headers.value('content-type') ?? '';
         final bytes = response.data as List<int>;
+
+        // Handle JSON response (could be error or base64 wrapped)
+        if (contentType.contains('application/json') ||
+            response.statusCode != 200) {
+          try {
+            final jsonString = utf8.decode(bytes);
+            log('JSON Response: $jsonString');
+            final json = jsonDecode(jsonString);
+
+            if (json is Map && json['success'] == false) {
+              final errors = json['errors'] as List?;
+              if (errors != null && errors.isNotEmpty) {
+                final msg = errors.first['message'];
+                throw Exception('Cloudflare Error: $msg');
+              }
+            }
+
+            // Some models might return {"result": {"image": "<base64>"}}
+            if (json is Map && json['result'] != null) {
+              final result = json['result'];
+              if (result is Map && result['image'] != null) {
+                return 'data:image/png;base64,${result['image']}';
+              }
+              // If result is just the base64 string
+              if (result is String) {
+                return 'data:image/png;base64,$result';
+              }
+            }
+
+            // If we are here and status is not 200, throw
+            if (response.statusCode != 200) {
+              throw Exception(
+                'API Error: ${response.statusCode} - $jsonString',
+              );
+            }
+          } catch (e) {
+            // If parsing JSON fails but status was error
+            if (response.statusCode != 200) {
+              throw Exception(
+                'API Error ${response.statusCode}: ${utf8.decode(bytes, allowMalformed: true)}',
+              );
+            }
+            // If status was 200 but not valid JSON, maybe it's binary but wrong content-type?
+            // Proceed to try as binary if status 200
+          }
+        }
+
+        // Assume binary PNG if successful and not handled above
         final base64Image = base64Encode(bytes);
         return 'data:image/png;base64,$base64Image';
       } on DioException catch (e) {

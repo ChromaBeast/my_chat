@@ -7,6 +7,7 @@ class ChatSessionModel {
   final DateTime timestamp;
   final List<ChatMessageModel> messages;
   final String userId;
+  final String sessionType; // 'chat' or 'voice'
 
   ChatSessionModel({
     required this.id,
@@ -14,20 +15,21 @@ class ChatSessionModel {
     required this.timestamp,
     required this.messages,
     required this.userId,
+    this.sessionType = 'chat',
   });
 
   factory ChatSessionModel.fromMap(Map<String, dynamic> map, {String? id}) {
     return ChatSessionModel(
       id: id ?? '',
       title: map['title'] ?? 'Session',
-      timestamp:
-          (map['timestamp'] is Timestamp)
-              ? (map['timestamp'] as Timestamp).toDate()
-              : (map['timestamp'] is DateTime)
-              ? map['timestamp'] as DateTime
-              : DateTime.now(),
+      timestamp: (map['timestamp'] is Timestamp)
+          ? (map['timestamp'] as Timestamp).toDate()
+          : (map['timestamp'] is DateTime)
+          ? map['timestamp'] as DateTime
+          : DateTime.now(),
       messages: ChatMessageModel.fromMapList(map['messages'] ?? []),
       userId: map['userId'] ?? '',
+      sessionType: map['sessionType'] ?? 'chat',
     );
   }
 
@@ -44,6 +46,7 @@ class ChatSessionModel {
       'timestamp': timestamp,
       'messages': ChatMessageModel.toMapList(messages),
       'userId': userId,
+      'sessionType': sessionType,
     };
   }
 }
