@@ -1,8 +1,11 @@
+import 'dart:developer';
+
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import '../controllers/image_generation_controller.dart';
 import 'dart:convert';
-import 'package:shimmer/shimmer.dart';
+import 'package:animated_text_kit/animated_text_kit.dart';
+import 'package:loading_animation_widget/loading_animation_widget.dart';
 
 class ImageGenerationScreen extends GetView<ImageGenerationController> {
   const ImageGenerationScreen({super.key});
@@ -77,21 +80,47 @@ class ImageGenerationScreen extends GetView<ImageGenerationController> {
                     )
                   else if (controller.isLoading.value)
                     Center(
-                      child: Shimmer.fromColors(
-                        baseColor: isLight
-                            ? Colors.grey.shade300
-                            : Colors.grey.shade800,
-                        highlightColor: isLight
-                            ? Colors.grey.shade100
-                            : Colors.grey.shade700,
-                        child: Container(
-                          width: 512,
-                          height: 512,
-                          decoration: BoxDecoration(
-                            color: Colors.white,
-                            borderRadius: BorderRadius.circular(8),
+                      child: Column(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          LoadingAnimationWidget.inkDrop(
+                            color: theme.colorScheme.primary,
+                            size: 100,
                           ),
-                        ),
+                          const SizedBox(height: 16),
+                          SizedBox(
+                            width: 250.0,
+                            child: DefaultTextStyle(
+                              style:
+                                  theme.textTheme.bodyLarge?.copyWith(
+                                    color: theme.colorScheme.onSurface
+                                        .withValues(alpha: 0.7),
+                                  ) ??
+                                  const TextStyle(),
+                              child: AnimatedTextKit(
+                                animatedTexts: [
+                                  TyperAnimatedText(
+                                    'Generating image...',
+                                    speed: const Duration(milliseconds: 100),
+                                  ),
+                                  TyperAnimatedText(
+                                    'Almost there...',
+                                    speed: const Duration(milliseconds: 100),
+                                  ),
+                                  TyperAnimatedText(
+                                    'Finishing up...',
+                                    speed: const Duration(milliseconds: 100),
+                                  ),
+                                ],
+                                onTap: () {
+                                  log("Tap Event");
+                                },
+                                repeatForever: true,
+                                pause: const Duration(milliseconds: 1000),
+                              ),
+                            ),
+                          ),
+                        ],
                       ),
                     )
                   else if (controller.generatedImageUrl.isNotEmpty)
@@ -452,7 +481,9 @@ class ImageGenerationScreen extends GetView<ImageGenerationController> {
                         IconButton(
                           icon: Icon(
                             Icons.image_outlined,
-                            color: theme.colorScheme.primary.withOpacity(0.7),
+                            color: theme.colorScheme.primary.withValues(
+                              alpha: 0.7,
+                            ),
                             size: 20,
                           ),
                           onPressed: !controller.isLoading.value
@@ -468,7 +499,9 @@ class ImageGenerationScreen extends GetView<ImageGenerationController> {
                         IconButton(
                           icon: Icon(
                             Icons.tune_rounded,
-                            color: theme.colorScheme.primary.withOpacity(0.7),
+                            color: theme.colorScheme.primary.withValues(
+                              alpha: 0.7,
+                            ),
                             size: 20,
                           ),
                           onPressed: !controller.isLoading.value
@@ -488,7 +521,9 @@ class ImageGenerationScreen extends GetView<ImageGenerationController> {
                             vertical: 4,
                           ),
                           decoration: BoxDecoration(
-                            color: theme.colorScheme.primary.withOpacity(0.08),
+                            color: theme.colorScheme.primary.withValues(
+                              alpha: 0.08,
+                            ),
                             borderRadius: BorderRadius.circular(8),
                           ),
                           child: Obx(
@@ -513,7 +548,7 @@ class ImageGenerationScreen extends GetView<ImageGenerationController> {
                                 : null,
                             style: TextButton.styleFrom(
                               backgroundColor: theme.colorScheme.primary
-                                  .withOpacity(0.08),
+                                  .withValues(alpha: 0.08),
                               padding: const EdgeInsets.symmetric(
                                 horizontal: 16,
                                 vertical: 8,
@@ -623,7 +658,7 @@ class ImageGenerationScreen extends GetView<ImageGenerationController> {
                     border: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(12),
                       borderSide: BorderSide(
-                        color: theme.colorScheme.primary.withOpacity(0.1),
+                        color: theme.colorScheme.primary.withValues(alpha: 0.1),
                       ),
                     ),
                     filled: true,

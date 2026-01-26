@@ -5,24 +5,33 @@ import 'package:dio/dio.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
 import '../models/image_generation_model.dart';
 
+/// Image generation service using Cloudflare Workers AI
+/// Uses FLUX.1 schnell model for fast, cost-effective image generation
 class ImageGenerationService {
-  static const String _baseUrl =
-      'https://Stable-Diffusion-3-5-Large-khwjw.eastus2.models.ai.azure.com/';
   static const int _maxRetries = 3;
   static const Duration _retryDelay = Duration(seconds: 2);
 
   late final Dio _dio;
+  late final String _accountId;
+  late final String _apiToken;
+
+  // Cost-effective model: FLUX.1 schnell (fast, 4 steps)
+  static const String _model = '@cf/black-forest-labs/flux-1-schnell';
 
   ImageGenerationService() {
+    _accountId = dotenv.env['CLOUDFLARE_ACCOUNT_ID'] ?? '';
+    _apiToken = dotenv.env['CLOUDFLARE_API_TOKEN'] ?? '';
+
     _dio = Dio(
       BaseOptions(
-        baseUrl: _baseUrl,
+        baseUrl:
+            'https://api.cloudflare.com/client/v4/accounts/$_accountId/ai/run/',
         connectTimeout: const Duration(seconds: 30),
         receiveTimeout: const Duration(seconds: 120),
         sendTimeout: const Duration(seconds: 30),
         headers: {
           'Content-Type': 'application/json',
-          'Accept': 'application/json',
+          'Authorization': 'Bearer $_apiToken',
         },
       ),
     );
@@ -30,7 +39,7 @@ class ImageGenerationService {
     _dio.interceptors.add(
       LogInterceptor(
         requestBody: true,
-        responseBody: true,
+        responseBody: false, // Binary response
         logPrint: (object) => log(object.toString()),
       ),
     );
@@ -45,21 +54,32 @@ class ImageGenerationService {
     double imageStrength = 0.8,
     ImageGenerationMode? mode,
   }) async {
-    final apiKey = dotenv.env['AZURE_API_KEY'] ?? '';
-    if (apiKey.isEmpty) {
-      throw Exception('API key not found in environment variables');
+    if (_accountId.isEmpty || _apiToken.isEmpty) {
+      throw Exception(
+        'Cloudflare credentials not found in environment variables',
+      );
     }
 
-    final request = ImageGenerationRequest(
-      prompt: prompt,
-      negativePrompt: negativePrompt,
-      size: size,
-      outputFormat: outputFormat,
-      imagePrompt: sourceImageBase64 != null && sourceImageBase64.isNotEmpty
-          ? ImagePrompt(image: sourceImageBase64, strength: imageStrength)
-          : null,
-      mode: mode,
-    );
+    // Parse size
+    final sizeParts = size.split('x');
+    final width = int.tryParse(sizeParts[0]) ?? 1024;
+    final height =
+        int.tryParse(sizeParts.length > 1 ? sizeParts[1] : sizeParts[0]) ??
+        1024;
+
+    // Build prompt with mode if specified
+    String finalPrompt = prompt;
+    if (mode != null) {
+      finalPrompt = '$prompt, ${mode.toPromptString()}';
+    }
+
+    // Cloudflare FLUX request format
+    final requestData = {
+      'prompt': finalPrompt,
+      'num_steps': 4, // FLUX schnell uses 4 steps for speed
+      'width': width,
+      'height': height,
+    };
 
     int retryCount = 0;
     DioException? lastError;
@@ -70,15 +90,10 @@ class ImageGenerationService {
         final stopwatch = Stopwatch()..start();
 
         final response = await _dio.post(
-          'images/generations',
-          data: request.toJson(),
+          _model,
+          data: requestData,
           options: Options(
-            headers: {
-              'Content-Type': 'application/json',
-              'Accept': 'application/json',
-              'Authorization': 'Bearer $apiKey',
-            },
-            responseType: ResponseType.plain,
+            responseType: ResponseType.bytes, // Binary image response
           ),
         );
 
@@ -90,44 +105,36 @@ class ImageGenerationService {
           throw Exception('Received null response from server');
         }
 
-        // Try to decode the response as JSON first
-        try {
-          final decodedResponse = json.decode(response.data.toString());
-          final imageResponse = ImageGenerationResponse.fromJson(
-            decodedResponse,
-          );
-
-          if (imageResponse.isError) {
-            throw Exception(imageResponse.error!.userFriendlyMessage);
-          }
-
-          if (imageResponse.image != null) {
-            return 'data:image/png;base64,${imageResponse.image}';
-          }
-
-          // If JSON decode succeeds but no image, try treating it as direct base64
-          final responseStr = response.data.toString().trim();
-          try {
-            base64Decode(responseStr);
-            return 'data:image/png;base64,$responseStr';
-          } catch (e) {
-            log('Base64 validation failed: $e');
-            throw Exception('Invalid response format');
-          }
-        } catch (e) {
-          log('Error parsing response: $e');
-          throw Exception('Failed to parse server response');
-        }
+        // Cloudflare returns binary PNG data directly
+        final bytes = response.data as List<int>;
+        final base64Image = base64Encode(bytes);
+        return 'data:image/png;base64,$base64Image';
       } on DioException catch (e) {
         lastError = e;
         log('Dio Error Details (attempt ${retryCount + 1}):');
         log('Message: ${e.message}');
         log('Error Type: ${e.type}');
         log('Status Code: ${e.response?.statusCode}');
-        log('Response Data: ${e.response?.data}');
 
-        // Don't retry if it's a moderation error or other specific errors
+        // Check for specific errors
         if (e.response != null && e.response!.statusCode != null) {
+          final statusCode = e.response!.statusCode!;
+          if (statusCode == 400) {
+            // Bad request - likely content moderation
+            String errorMessage = 'Invalid request';
+            try {
+              final errorData = e.response?.data;
+              if (errorData is Map && errorData['errors'] != null) {
+                errorMessage = errorData['errors'].toString();
+              }
+            } catch (_) {}
+            throw Exception('Content moderation error: $errorMessage');
+          }
+          if (statusCode == 401 || statusCode == 403) {
+            throw Exception(
+              'Authentication failed. Check your Cloudflare API token.',
+            );
+          }
           rethrow;
         }
 

@@ -108,14 +108,13 @@ class AppTheme {
       ),
       dividerColor: const Color(0xFF938F99),
       shadowColor: const Color(0xFF000000),
-      indicatorColor: const Color(0xFFE6E0E9),
       splashColor: const Color(0x40CCCCCC),
       highlightColor: const Color(0x40CCCCCC),
       hoverColor: const Color(0x0AFFFFFF),
       focusColor: const Color(0x1FFFFFFF),
       disabledColor: const Color(0x62FFFFFF),
       unselectedWidgetColor: const Color(0xB3FFFFFF),
-      visualDensity: VisualDensity.compact,
+      visualDensity: VisualDensity.compact, tabBarTheme: TabBarThemeData(indicatorColor: const Color(0xFFE6E0E9)),
     );
   }
 }

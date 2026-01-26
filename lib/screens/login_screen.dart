@@ -1,8 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
-import 'package:google_sign_in/google_sign_in.dart';
-import 'package:firebase_auth/firebase_auth.dart';
 import 'package:super_ai/common/custom_toast.dart';
+import 'package:super_ai/routes.dart';
+import 'package:super_ai/services/google_sign_in_service.dart';
+import '../widgets/feature_row.dart'; // Import reusable widget
 
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
@@ -15,27 +16,24 @@ class _LoginScreenState extends State<LoginScreen> {
   bool _isLoading = false;
 
   Future<void> _signInWithGoogle() async {
+    debugPrint('[LoginScreen] _signInWithGoogle() started');
     setState(() => _isLoading = true);
     try {
-      final GoogleSignInAccount? googleUser = await GoogleSignIn().signIn();
-      if (googleUser == null) {
-        setState(() => _isLoading = false);
-        return; // User cancelled
-      }
-      final GoogleSignInAuthentication googleAuth =
-          await googleUser.authentication;
-      final credential = GoogleAuthProvider.credential(
-        accessToken: googleAuth.accessToken,
-        idToken: googleAuth.idToken,
-      );
-      await FirebaseAuth.instance.signInWithCredential(credential);
+      debugPrint('[LoginScreen] Calling GoogleSignInService...');
+      await GoogleSignInService.instance.signInWithGoogle();
+      debugPrint('[LoginScreen] Sign-in successful, navigating to navigation');
       // On success, go to main app
-      Get.offAllNamed('/');
+      Get.offAllNamed(AppRoutes.navigation);
+      debugPrint('[LoginScreen] Navigation called');
+    } on GoogleSignInException catch (e) {
+      debugPrint('[LoginScreen] GoogleSignInException: ${e.message}');
+      CustomToast.showError(e.message);
     } catch (e) {
+      debugPrint('[LoginScreen] Unknown error: $e');
+      CustomToast.showError('Login Failed');
+    } finally {
+      debugPrint('[LoginScreen] Finally block, setting _isLoading = false');
       setState(() => _isLoading = false);
-      CustomToast.showError(
-        'Login Failed',
-      );
     }
   }
 
@@ -127,7 +125,7 @@ class _LoginScreenState extends State<LoginScreen> {
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       const Text('Sign in with'),
-                      SizedBox(width: 8),
+                      const SizedBox(width: 8),
                       Image.asset('assets/google_g.png', width: 24, height: 24),
                     ],
                   ),
@@ -149,65 +147,31 @@ class _LoginScreenState extends State<LoginScreen> {
 class _FeatureList extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        _featureRow(
-          theme,
-          Icons.chat_bubble_outline,
-          'Chat',
-          'Converse with AI in natural language.',
+        FeatureRow(
+          icon: Icons.chat_bubble_outline,
+          title: 'Chat',
+          desc: 'Converse with AI in natural language.',
         ),
         const SizedBox(height: 12),
-        _featureRow(
-          theme,
-          Icons.image,
-          'Image Generation',
-          'Create images from your prompts.',
+        FeatureRow(
+          icon: Icons.image,
+          title: 'Image Generation',
+          desc: 'Create images from your prompts.',
         ),
         const SizedBox(height: 12),
-        _featureRow(
-          theme,
-          Icons.record_voice_over,
-          'Text to Speech',
-          'Let AI read responses aloud.',
+        FeatureRow(
+          icon: Icons.record_voice_over,
+          title: 'Text to Speech',
+          desc: 'Let AI read responses aloud.',
         ),
         const SizedBox(height: 12),
-        _featureRow(
-          theme,
-          Icons.mic,
-          'Speech to Text',
-          'Dictate messages using your voice.',
-        ),
-      ],
-    );
-  }
-
-  Widget _featureRow(
-    ThemeData theme,
-    IconData icon,
-    String title,
-    String desc,
-  ) {
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Icon(icon, color: theme.colorScheme.primary, size: 28),
-        const SizedBox(width: 16),
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                title,
-                style: theme.textTheme.bodyLarge?.copyWith(
-                  fontWeight: FontWeight.bold,
-                ),
-              ),
-              Text(desc, style: theme.textTheme.bodyMedium),
-            ],
-          ),
+        FeatureRow(
+          icon: Icons.mic,
+          title: 'Speech to Text',
+          desc: 'Dictate messages using your voice.',
         ),
       ],
     );

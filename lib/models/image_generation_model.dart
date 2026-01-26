@@ -49,7 +49,7 @@ class ImageGenerationRequest {
     }
 
     if (mode != null) {
-      data['prompt'] = '${prompt}, ${mode!.toPromptString()}';
+      data['prompt'] = '$prompt, ${mode!.toPromptString()}';
     }
 
     return data;

@@ -1,11 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_chat_types/flutter_chat_types.dart' as types;
 import 'package:get/get.dart';
-import 'package:flutter_markdown_selectionarea/flutter_markdown.dart';
 import '../controllers/chat_controller.dart';
 import '../controllers/text_to_speech_controller.dart';
 import '../widgets/chat_input.dart';
 import '../widgets/animated_dots.dart';
+import '../widgets/message_bubble.dart';
 import 'chat_history_screen.dart';
 import '../models/chat_session_model.dart';
 import 'package:firebase_auth/firebase_auth.dart';
@@ -14,118 +14,6 @@ class ChatScreen extends GetView<ChatController> {
   final String? sessionTitle;
   final ChatSessionModel? session;
   const ChatScreen({super.key, this.sessionTitle, this.session});
-
-  Widget _buildMessage(
-    String text,
-    bool isUser,
-    BuildContext context,
-    bool isLight,
-  ) {
-    // Clean up any potential encoding issues and remove custom bold tags for display.
-    final cleanText = text
-        .replaceAll('ð', '😊')
-        .replaceAll('<<bold>>', '')
-        .replaceAll('<</bold>>', '')
-        .trim();
-
-    return Container(
-      constraints: BoxConstraints(
-        maxWidth: MediaQuery.of(context).size.width * 0.75,
-      ),
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-      decoration: BoxDecoration(
-        color: isUser
-            ? Theme.of(context).colorScheme.primary
-            : (isLight ? Colors.grey.shade100 : Colors.grey.shade900),
-        borderRadius: BorderRadius.only(
-          topLeft: Radius.circular(isUser ? 16 : 4),
-          topRight: Radius.circular(isUser ? 4 : 16),
-          bottomLeft: const Radius.circular(16),
-          bottomRight: const Radius.circular(16),
-        ),
-        boxShadow: [
-          BoxShadow(
-            color: Theme.of(context).colorScheme.shadow.withValues(alpha: 0.05),
-            blurRadius: 8,
-            offset: const Offset(0, 2),
-          ),
-        ],
-      ),
-      child: SelectionArea(
-        child: MarkdownBody(
-          data: cleanText,
-          shrinkWrap: true,
-          styleSheet: MarkdownStyleSheet.fromTheme(Theme.of(context)).copyWith(
-            // Customize styles for assistant messages
-            p: TextStyle(
-              fontSize: 15,
-              color: isUser
-                  ? Theme.of(context).colorScheme.onPrimary
-                  : Colors.white,
-              height: 1.4,
-            ),
-            strong: TextStyle(
-              fontWeight: FontWeight.bold,
-              color: isUser
-                  ? Theme.of(context).colorScheme.onPrimary
-                  : Colors.white,
-            ),
-            em: TextStyle(
-              fontStyle: FontStyle.italic,
-              color: isUser
-                  ? Theme.of(context).colorScheme.onPrimary
-                  : Colors.white,
-            ),
-            h1: TextStyle(
-              fontSize: 22,
-              fontWeight: FontWeight.bold,
-              color: isUser
-                  ? Theme.of(context).colorScheme.onPrimary
-                  : Colors.white,
-              height: 1.8,
-            ),
-            h2: TextStyle(
-              fontSize: 20,
-              fontWeight: FontWeight.bold,
-              color: isUser
-                  ? Theme.of(context).colorScheme.onPrimary
-                  : Colors.white,
-              height: 1.8,
-            ),
-            h3: TextStyle(
-              fontSize: 18,
-              fontWeight: FontWeight.bold,
-              color: isUser
-                  ? Theme.of(context).colorScheme.onPrimary
-                  : Colors.white,
-              height: 1.8,
-            ),
-            blockquote: TextStyle(
-              fontSize: 15,
-              fontStyle: FontStyle.italic,
-              color: isUser
-                  ? Theme.of(
-                      context,
-                    ).colorScheme.onPrimary.withValues(alpha: 0.9)
-                  : Colors.white.withOpacity(0.9),
-              height: 1.5,
-            ),
-            code: TextStyle(
-              fontFamily: 'monospace',
-              fontSize: 14,
-              color: isUser
-                  ? Theme.of(context).colorScheme.onPrimary
-                  : Colors.white,
-              backgroundColor: isUser
-                  ? Theme.of(context).colorScheme.primary.withValues(alpha: 0.3)
-                  : Colors.grey.shade200,
-              height: 1.5,
-            ),
-          ),
-        ),
-      ),
-    );
-  }
 
   // New method to strip markdown for TTS
   String _stripMarkdown(String text) {
@@ -270,20 +158,13 @@ class ChatScreen extends GetView<ChatController> {
                         ],
                         Flexible(
                           child: isUser
-                              ? _buildMessage(
-                                  messageText,
-                                  isUser,
-                                  context,
-                                  isLight,
-                                )
+                              ? MessageBubble(text: messageText, isUser: isUser)
                               : Column(
                                   crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
-                                    _buildMessage(
-                                      messageText,
-                                      isUser,
-                                      context,
-                                      isLight,
+                                    MessageBubble(
+                                      text: messageText,
+                                      isUser: isUser,
                                     ),
                                     const SizedBox(height: 4),
                                     Obx(() {

@@ -2,13 +2,13 @@ import 'package:get/get.dart';
 import 'package:flutter_chat_types/flutter_chat_types.dart' as types;
 import 'package:super_ai/common/custom_toast.dart';
 import '../models/chat_message_model.dart';
-import '../services/azure_openai_service.dart';
+import '../services/cloudflare_ai_service.dart';
 import 'dart:developer' as developer;
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 
 class ChatController extends GetxController {
-  final AzureOpenAIService _openAIService = Get.find<AzureOpenAIService>();
+  final CloudflareAIService _openAIService = Get.find<CloudflareAIService>();
 
   final RxList<ChatMessageModel> messages = <ChatMessageModel>[].obs;
   final RxBool isLoading = false.obs;
@@ -104,15 +104,33 @@ class ChatController extends GetxController {
       messages.insert(0, userMessage);
       await _autoSaveSessionToFirestore();
       isLoading.value = true;
-      final response = await _openAIService.getChatCompletion(text);
-      final processedResponse = _processBotResponse(response);
-      _logMessage('Assistant', processedResponse);
+
+      // Prepare the conversation history for the API
+      final history = messages.reversed.map((m) {
+        final role = m.isUser ? 'user' : 'assistant';
+        final content = (m.message as types.TextMessage).text;
+        return {'role': role, 'content': content};
+      }).toList();
+
+      // Create an empty bot message to append streamed content
       final botMessage = ChatMessageModel.fromBot(
-        text: processedResponse,
+        text: '',
         botId: botId,
         botName: botName,
       );
-      messages.insert(0, botMessage);
+      messages.insert(
+        0,
+        botMessage,
+      ); // Insert immediately to show typing indicator
+
+      // Stream the response
+      final stream = _openAIService.getChatCompletion(history);
+      await for (final chunk in stream) {
+        botMessage.appendContent(chunk);
+        messages.refresh(); // Notify GetX to rebuild UI
+      }
+
+      _logMessage('Assistant', (botMessage.message as types.TextMessage).text);
       await _autoSaveSessionToFirestore();
     } catch (e) {
       developer.log('Error in sendMessage: $e', name: 'Chat/Error', error: e);
@@ -123,18 +141,10 @@ class ChatController extends GetxController {
       );
       messages.insert(0, errorMessage);
       await _autoSaveSessionToFirestore();
-      CustomToast.showError(
-        'Failed to get response from API',
-      );
+      CustomToast.showError('Failed to get response from API');
     } finally {
       isLoading.value = false;
     }
-  }
-
-  // Process bot response to handle markdown formatting
-  String _processBotResponse(String text) {
-    // We'll just keep the text as-is, the UI will handle the formatting
-    return text;
   }
 
   List<types.Message> get messagesList =>

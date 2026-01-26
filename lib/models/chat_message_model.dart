@@ -1,7 +1,7 @@
 import 'package:flutter_chat_types/flutter_chat_types.dart' as types;
 
 class ChatMessageModel {
-  final types.Message message;
+  types.Message message;
   final bool isUser;
 
   ChatMessageModel({required this.message, required this.isUser});
@@ -36,6 +36,16 @@ class ChatMessageModel {
       ),
       isUser: false,
     );
+  }
+
+  // Method to append new content to an existing message (for streaming)
+  void appendContent(String newContent) {
+    if (message is types.TextMessage) {
+      final currentText = (message as types.TextMessage).text;
+      message = (message as types.TextMessage).copyWith(
+        text: currentText + newContent,
+      );
+    }
   }
 
   Map<String, dynamic> toMap() {

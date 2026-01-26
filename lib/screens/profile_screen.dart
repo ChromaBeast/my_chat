@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:get/get.dart';
+import '../widgets/gradient_background.dart'; // Import reusable widget
 import 'login_screen.dart';
-import '../widgets/custom_text_field.dart';
 
 class ProfileScreen extends GetView {
   const ProfileScreen({super.key});
@@ -31,18 +31,7 @@ class ProfileScreen extends GetView {
           ),
         ),
       ),
-      body: Container(
-        width: double.infinity,
-        decoration: BoxDecoration(
-          gradient: LinearGradient(
-            colors: [
-              theme.colorScheme.surface,
-              theme.colorScheme.surface.withOpacity(0.9),
-            ],
-            begin: Alignment.topCenter,
-            end: Alignment.bottomCenter,
-          ),
-        ),
+      body: GradientBackground(
         child: Center(
           child: Card(
             elevation: theme.brightness == Brightness.light ? 2 : 0,
@@ -63,8 +52,8 @@ class ProfileScreen extends GetView {
                   else
                     CircleAvatar(
                       radius: 44,
-                      backgroundColor: theme.colorScheme.primary.withOpacity(
-                        0.1,
+                      backgroundColor: theme.colorScheme.primary.withValues(
+                        alpha: 0.1,
                       ),
                       child: Icon(
                         Icons.person,

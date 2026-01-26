@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import '../controllers/speech_to_text_controller.dart';
 import '../widgets/animated_dots.dart';
-import '../widgets/custom_text_field.dart';
 
 class SpeechToTextScreen extends GetView<SpeechToTextController> {
   const SpeechToTextScreen({super.key});
@@ -95,8 +94,9 @@ class SpeechToTextScreen extends GetView<SpeechToTextController> {
                               );
                             }).toList(),
                         onChanged: (value) {
-                          if (value != null)
+                          if (value != null) {
                             controller.selectedLocaleId.value = value;
+                          }
                         },
                         isExpanded: true,
                         underline: const SizedBox(),
